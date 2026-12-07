@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Подлокотник Merrlock3D</title>
+<style>
+/* VOICE: без слов, говорит само изделие
+   IDEA: студийный стенд, на котором деталь крутят в руках
+   PICTURE: 3D-модель подлокотника на дверной карте на весь экран
+   COLOUR and TYPE: графитовый фон, сигнальный красный для выбранного
+   LAYOUT: вьюер на весь экран, внизу панель из иконок и цветов */
+:root{color-scheme:dark;--stage:#1b1c1f;--bar:rgba(20,21,24,.82);--line:rgba(255,255,255,.14);--ink:#eceae6;--red:#e2382b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--stage);color:var(--ink);overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%}
+.bar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 14px;padding:10px 14px;border-radius:16px;background:var(--bar);border:1px solid var(--line);max-width:calc(100% - 24px)}
+.grp{display:flex;align-items:center;gap:8px}
+.sep{width:1px;height:28px;background:var(--line)}
+.ic{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.ic[aria-pressed=true]{background:var(--ink);color:#17181b}
+.ic svg{width:22px;height:22px}
+.mini{width:20px;height:20px;opacity:.7;flex:none}
+.sw{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--stage) inset}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media(max-width:600px){.sep{display:none}.sw{width:30px;height:30px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="bar">
+  <div class="grp">
+    <button class="ic" id="bEx" aria-pressed="false" aria-label="Показать крепёж" title="Показать крепёж"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h6M14 12h6M7 9l-3 3 3 3M17 9l3 3-3 3"/></svg></button>
+    <button class="ic" id="bReset" aria-label="Сбросить вид" title="Сбросить вид"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+  </div>
+  <span class="sep"></span>
+  <div class="grp" role="group" aria-label="Цвет строчки">
+    <svg class="mini" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12h3M9 12h3M15 12h3M21 12h0"/><path d="M5 7l14 10M5 17L19 7" stroke-dasharray="2 3"/></svg>
+    <div class="grp" id="stitch"></div>
+  </div>
+  <span class="sep"></span>
+  <div class="grp" role="group" aria-label="Подсветка">
+    <svg class="mini" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>
+    <div class="grp" id="ledc"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const STITCH=[['красный','#e2382b'],['белый','#efece4'],['серый','#8f8e8a'],['оранжевый','#ef8a1f'],['синий','#3d7be0']];
+const LEDS=[['янтарная','#ef9f27'],['белая','#f4f1ea'],['красная','#e2382b'],['голубая','#6cc4ff'],['без подсветки','']];
+const stage=document.getElementById('stage');
+function swatches(box,list,onPick){
+  box.innerHTML=list.map((s,i)=>`<button class="sw" aria-pressed="${i===0}" aria-label="${s[0]}" title="${s[0]}" style="background:${s[1]||'repeating-linear-gradient(45deg,#555 0 4px,#333 4px 8px)'}"></button>`).join('');
+  [...box.children].forEach((b,i)=>b.addEventListener('click',()=>{[...box.children].forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');onPick(list[i][1]);}));
+}
+if(window.THREE){
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.setClearColor(0x1b1c1f);
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(34,1,0.01,20);
+const ctr=new THREE.OrbitControls(cam,renderer.domElement);ctr.enableDamping=true;ctr.minDistance=0.35;ctr.maxDistance=2.6;ctr.enablePan=false;
+const resetView=()=>{const k=Math.max(1,1.5/(innerWidth/innerHeight));cam.position.set(0.6*k,0.4*k,0.95*k);ctr.target.set(0.02,0.04,0.02);ctr.update();};
+resetView();
+scene.add(new THREE.HemisphereLight(0xffffff,0x3a3530,0.75));
+const d1=new THREE.DirectionalLight(0xffffff,0.85);d1.position.set(0.8,1.6,1.4);scene.add(d1);
+const d2=new THREE.DirectionalLight(0xffffff,0.3);d2.position.set(-1.2,0.4,0.8);scene.add(d2);
+const rr=(s,x0,y0,x1,y1,r)=>{s.moveTo(x0+r[0],y0);s.lineTo(x1-r[1],y0);s.quadraticCurveTo(x1,y0,x1,y0+r[1]);s.lineTo(x1,y1-r[2]);s.quadraticCurveTo(x1,y1,x1-r[2],y1);s.lineTo(x0+r[3],y1);s.quadraticCurveTo(x0,y1,x0,y1-r[3]);s.lineTo(x0,y0+r[0]);s.quadraticCurveTo(x0,y0,x0+r[0],y0);return s;};
+const cardMat=new THREE.MeshStandardMaterial({color:0x8e8b84,roughness:0.85});
+const cardDark=new THREE.MeshStandardMaterial({color:0x6b6964,roughness:0.9});
+const OPEN=[-0.3,0,0.32,0.16,[0.02,0.02,0.02,0.1]];
+const cs=rr(new THREE.Shape(),-0.55,-0.45,0.55,0.35,[0.04,0.04,0.04,0.04]);cs.holes.push(rr(new THREE.Path(),...OPEN));
+const card=new THREE.Mesh(new THREE.ExtrudeGeometry(cs,{depth:0.03,bevelEnabled:false,curveSegments:24}),cardMat);card.position.z=-0.03;scene.add(card);
+const back=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.22,0.02),cardDark);back.position.set(0.01,0.08,-0.04);scene.add(back);
+const rs=rr(new THREE.Shape(),-0.335,-0.035,0.355,0.195,[0.03,0.03,0.03,0.135]);rs.holes.push(rr(new THREE.Path(),...OPEN));
+scene.add(new THREE.Mesh(new THREE.ExtrudeGeometry(rs,{depth:0.012,bevelEnabled:true,bevelThickness:0.003,bevelSize:0.003,bevelSegments:2,curveSegments:24}),cardMat));
+const ps=rr(new THREE.Shape(),-0.28,-0.18,0.38,-0.07,[0.03,0.03,0.03,0.03]);
+scene.add(new THREE.Mesh(new THREE.ExtrudeGeometry(ps,{depth:0.09,bevelEnabled:true,bevelThickness:0.02,bevelSize:0.015,bevelSegments:4}),cardMat));
+const BY=0.1775,BX=[-0.17,-0.03,0.12,0.27];
+const boltMat=new THREE.MeshStandardMaterial({color:0x4a4946,roughness:0.5,metalness:0.4});
+const hex=(x,y)=>{const g=new THREE.CylinderGeometry(0.008,0.008,0.006,6);g.rotateX(Math.PI/2);const m=new THREE.Mesh(g,boltMat);m.position.set(x,y,0.017);scene.add(m);
+  const w=new THREE.CylinderGeometry(0.011,0.011,0.002,20);w.rotateX(Math.PI/2);const wm=new THREE.Mesh(w,boltMat);wm.position.set(x,y,0.014);scene.add(wm);};
+BX.forEach(x=>hex(x,BY));hex(-0.3175,0.03);hex(0.3375,0.09);
+const arm=new THREE.Group();scene.add(arm);
+const bodyMat=new THREE.MeshStandardMaterial({color:0x2c2e33,roughness:0.4,metalness:0.1});
+const fs=rr(new THREE.Shape(),-0.30,0.06,0.335,0.205,[0.015,0.015,0.02,0.09]);
+BX.forEach(x=>{const h=new THREE.Path();h.absarc(x,BY,0.0085,0,Math.PI*2,true);fs.holes.push(h);});
+const fl=new THREE.Mesh(new THREE.ExtrudeGeometry(fs,{depth:0.008,bevelEnabled:true,bevelThickness:0.002,bevelSize:0.002,bevelSegments:2,curveSegments:24}),bodyMat);fl.position.z=0.012;arm.add(fl);
+const ws=new THREE.Shape();ws.moveTo(0.02,0.135);ws.lineTo(0.105,0.135);ws.quadraticCurveTo(0.07,0.06,0.02,0.03);ws.lineTo(0.02,0.135);
+const wg=new THREE.ExtrudeGeometry(ws,{depth:0.56,bevelEnabled:true,bevelThickness:0.01,bevelSize:0.006,bevelSegments:3});wg.rotateY(-Math.PI/2);
+const wedge=new THREE.Mesh(wg,bodyMat);wedge.position.x=0.30;arm.add(wedge);
+const cv=document.createElement('canvas');cv.width=cv.height=128;const cx=cv.getContext('2d');
+const noise=[];for(let i=0;i<900;i++)noise.push([Math.random()*128,Math.random()*128,28+Math.random()*16]);
+const tex=new THREE.CanvasTexture(cv);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(22,22);
+const drawLeather=col=>{
+  cx.setLineDash([]);cx.fillStyle='#262321';cx.fillRect(0,0,128,128);
+  for(const [x,y,v] of noise){cx.fillStyle=`rgb(${v},${v-3},${v-5})`;cx.fillRect(x,y,2,2);}
+  const dia=()=>{cx.beginPath();cx.moveTo(0,64);cx.lineTo(64,0);cx.lineTo(128,64);cx.lineTo(64,128);cx.closePath();cx.stroke();};
+  cx.strokeStyle='#161413';cx.lineWidth=6;dia();
+  cx.strokeStyle=col;cx.lineWidth=2;cx.setLineDash([7,5]);dia();
+  tex.needsUpdate=true;
+};
+drawLeather(STITCH[0][1]);
+const leatherTop=new THREE.MeshStandardMaterial({map:tex,roughness:0.7});
+const leatherSide=new THREE.MeshStandardMaterial({color:0x262321,roughness:0.7});
+const pg=new THREE.ExtrudeGeometry(rr(new THREE.Shape(),-0.29,0.02,0.33,0.12,[0,0,0.03,0.05]),{depth:0.026,bevelEnabled:true,bevelThickness:0.009,bevelSize:0.008,bevelSegments:5,curveSegments:24});pg.rotateX(Math.PI/2);
+const pad=new THREE.Mesh(pg,[leatherTop,leatherSide]);pad.position.y=0.165;arm.add(pad);
+const capMat=new THREE.MeshStandardMaterial({color:0xd0d0d0,roughness:0.25,metalness:0.8});
+const sockMat=new THREE.MeshStandardMaterial({color:0x1d1d1d});
+BX.forEach(bx=>{const g=new THREE.CylinderGeometry(0.011,0.012,0.005,24);g.rotateX(Math.PI/2);const m=new THREE.Mesh(g,capMat);m.position.set(bx,BY,0.0245);arm.add(m);
+  const s=new THREE.CylinderGeometry(0.004,0.004,0.002,6);s.rotateX(Math.PI/2);const sm=new THREE.Mesh(s,sockMat);sm.position.set(bx,BY,0.0275);arm.add(sm);});
+const ledMat=new THREE.MeshStandardMaterial({color:0xef9f27,emissive:0xef9f27,emissiveIntensity:1.4});
+const led=new THREE.Mesh(new THREE.BoxGeometry(0.54,0.004,0.006),ledMat);led.position.set(0.015,0.127,0.105);arm.add(led);
+const ledLight=new THREE.PointLight(0xef9f27,0.7,0.35);ledLight.position.set(0.02,0.11,0.12);arm.add(ledLight);
+const lines=BX.map(bx=>{const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(bx,BY,0.02),new THREE.Vector3(bx,BY,0.03)]);
+  const l=new THREE.Line(g,new THREE.LineDashedMaterial({color:0xe2382b,dashSize:0.01,gapSize:0.007}));l.visible=false;scene.add(l);return l;});
+let exT=0,exC=0;
+const bEx=document.getElementById('bEx');
+bEx.addEventListener('click',()=>{exT=exT?0:1;bEx.setAttribute('aria-pressed',String(!!exT));});
+document.getElementById('bReset').addEventListener('click',resetView);
+swatches(document.getElementById('stitch'),STITCH,drawLeather);
+swatches(document.getElementById('ledc'),LEDS,c=>{led.visible=!!c;ledLight.intensity=c?0.7:0;if(c){ledMat.color.set(c);ledMat.emissive.set(c);ledLight.color.set(c);}});
+const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();};
+const stageObs=new ResizeObserver(size);stageObs.observe(stage);size();
+const loop=()=>{
+  exC+=(exT-exC)*0.1;arm.position.z=0.17*exC;
+  lines.forEach(l=>{l.visible=exC>0.03;const p=l.geometry.attributes.position;p.setZ(1,0.02+0.17*exC);p.needsUpdate=true;l.computeLineDistances();});
+  ctr.update();renderer.render(scene,cam);requestAnimationFrame(loop);
+};
+loop();
+}
+}
+</script>
+</body>
+</html>

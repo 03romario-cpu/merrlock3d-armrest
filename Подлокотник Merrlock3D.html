@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Подлокотник Merrlock3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: мастерская, уверенно и по делу, без рекламных слов
+   IDEA: карточка детали в каталоге тюнинг-ателье — изделие крупно, рядом спецификация
+   PICTURE: живая 3D-модель подлокотника на дверной карте, с конфигуратором
+   COLOUR and TYPE: графит, белый, сигнальный красный как строчка; Unbounded + Manrope
+   LAYOUT: шапка, большой вьюер на всю ширину, ниже спецификация и этапы */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121315);--ink:light-dark(#17181b,#eceae6);--mut:light-dark(#5d5f66,#a4a39e);--line:light-dark(#e3e2de,#2a2b2f);--soft:light-dark(#f4f3f0,#1a1b1e);--red:#e2382b;--stage:#1b1c1f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Unbounded,Manrope,sans-serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,32px)}
+p{margin:0}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:18px max(5vw,16px);border-bottom:1px solid var(--line)}
+.top .in{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 24px}
+.mark{font-family:Unbounded,sans-serif;font-weight:600;font-size:19px;letter-spacing:-.01em}
+.mark b{color:var(--red);font-weight:600}
+.tag{color:var(--mut);font-size:14px}
+</style>
+<header class="top"><div class="in">
+  <div class="mark">Merrlock<b>3D</b></div>
+  <div class="tag">3D-скан · моделирование · печать · покраска</div>
+</div></header>
+
+<style>
+.hero{padding-bottom:clamp(20px,3vw,40px)}
+.hero h1{font-size:clamp(32px,4.6vw,52px);max-width:16ch}
+.lead{color:var(--mut);max-width:62ch;margin-top:14px;font-size:17px}
+.stage{position:relative;margin-top:clamp(20px,3vw,32px);height:clamp(340px,52vw,560px);border-radius:16px;overflow:hidden;background:var(--stage)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hint{position:absolute;left:16px;top:14px;color:#c9c7c1;font-size:13px;pointer-events:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#c9c7c1;font-size:14px}
+.note{color:var(--mut);font-size:13px;margin-top:10px}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px 28px;margin-top:20px;align-items:start}
+.grp{display:flex;flex-direction:column;gap:8px}
+.lbl{font-size:14px;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sw{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0;position:relative}
+.sw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--bg) inset}
+</style>
+<section class="band hero"><div class="in">
+  <h1>Подлокотник на штатные болты</h1>
+  <p class="lead">Крепится на четыре заводских болта верхней ниши дверной карты. Ничего не сверлим и не режем. Если подлокотник снять, дверь останется как с завода.</p>
+  <div class="stage" id="stage">
+    <div class="load" id="load">Загружаю 3D-модель…</div>
+    <div class="hint">Крутите модель мышкой или пальцем</div>
+  </div>
+  <p class="note">Это концепт: форма и размеры примерные. Точную геометрию снимем со скана вашей двери.</p>
+  <div class="cfg">
+    <div class="grp">
+      <span class="lbl">Вид</span>
+      <div class="row">
+        <button class="btn" id="bEx" aria-pressed="false">Показать крепёж</button>
+        <button class="btn" id="bReset">Сбросить вид</button>
+      </div>
+    </div>
+    <div class="grp">
+      <span class="lbl" id="stL">Цвет строчки: <span id="stN">красный</span></span>
+      <div class="row" id="stitch" role="group" aria-labelledby="stL"></div>
+    </div>
+    <div class="grp">
+      <span class="lbl" id="ledL">Подсветка: <span id="ledN">янтарная</span></span>
+      <div class="row" id="ledc" role="group" aria-labelledby="ledL"></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.spec{background:var(--soft)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:28px 40px;margin-top:28px}
+.cols h3{font-size:17px;margin-bottom:8px}
+.cols p{color:var(--mut)}
+</style>
+<section class="band spec"><div class="in">
+  <h2>Как устроен</h2>
+  <div class="cols">
+    <div><h3>Фланец на заводские болты</h3><p>Сзади плоская пластина с четырьмя отверстиями ровно под штатные болты. Болты выкручиваются и ставятся обратно через фланец, а головки закрыты металлическими заглушками.</p></div>
+    <div><h3>Корпус-клин</h3><p>Нижняя часть упирается в нишу карты. Нагрузка от локтя уходит не только на болты, но и в саму карту, поэтому подлокотник не играет.</p></div>
+    <div><h3>Мягкая накладка</h3><p>Стёганая ромбом, с цветной строчкой. Можно сделать печатную обшивку под кожу или перетянуть настоящей кожей.</p></div>
+    <div><h3>Подсветка по желанию</h3><p>Светодиодная лента под передней кромкой мягко подсвечивает нишу снизу. Цвет подбирается под штатную подсветку салона.</p></div>
+  </div>
+</div></section>
+
+<style>
+.steps{list-style:none;margin:28px 0 0;padding:0;border-top:2px solid var(--ink)}
+.steps li{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:6px 28px;padding:18px 0;border-bottom:1px solid var(--line)}
+.steps b{font-family:Unbounded,sans-serif;font-weight:500;font-size:16px}
+.steps span{color:var(--mut)}
+@media(max-width:600px){.steps li{grid-template-columns:minmax(0,1fr)}}
+.warr{margin-top:28px;padding:20px 22px;border-left:4px solid var(--red);background:var(--soft);max-width:70ch}
+</style>
+<section class="band"><div class="in">
+  <h2>Как будем работать</h2>
+  <ol class="steps">
+    <li><b>Скан</b><span>Дверная карта уже отсканирована, все болты и ниша есть в модели.</span></li>
+    <li><b>Моделирование</b><span>Строю подлокотник по скану, фланец точно под ваши болты.</span></li>
+    <li><b>Согласование</b><span>Показываю форму, готовую примерно на 70%, чтобы правки было легко внести.</span></li>
+    <li><b>Печать</b><span>Печатаю корпус из PETG и собираю его.</span></li>
+    <li><b>Обработка и покраска</b><span>Шлифую, грунтую, вывожу поверхность и крашу. Делаю накладку и ставлю подсветку, если она нужна.</span></li>
+    <li><b>Установка</b><span>Ставлю на штатные болты, без доработки двери.</span></li>
+  </ol>
+  <p class="warr">На работу под ключ даю гарантию. Если с деталью что-то случится, сначала разберёмся в обстоятельствах, а потом я переделаю её за свой счёт.</p>
+</div></section>
+
+<style>
+.foot{border-top:1px solid var(--line);padding:24px max(5vw,16px) 40px}
+.foot .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;color:var(--mut);font-size:15px}
+.foot a{color:var(--ink);text-underline-offset:3px}
+</style>
+<footer class="foot"><div class="in">
+  <span>Merrlock3D — кастомные детали по 3D-скану</span>
+  <span>Другие работы: <a href="https://t.me/Merrlock3D_bot">@Merrlock3D_bot в Telegram</a></span>
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const STITCH=[['красный','#e2382b'],['белый','#efece4'],['серый','#8f8e8a'],['оранжевый','#ef8a1f'],['синий','#3d7be0']];
+const LEDS=[['янтарная','#ef9f27'],['белая','#f4f1ea'],['красная','#e2382b'],['голубая','#6cc4ff'],['без подсветки','']];
+const stage=document.getElementById('stage');
+function swatches(box,list,onPick,nameEl){
+  box.innerHTML=list.map((s,i)=>`<button class="sw" aria-pressed="${i===0}" aria-label="${s[0]}" title="${s[0]}" style="background:${s[1]||'repeating-linear-gradient(45deg,#555 0 4px,#333 4px 8px)'}"></button>`).join('');
+  [...box.children].forEach((b,i)=>b.addEventListener('click',()=>{[...box.children].forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');nameEl.textContent=list[i][0];onPick(list[i][1]);}));
+}
+if(!window.THREE){document.getElementById('load').textContent='3D-модель не загрузилась. Обновите страницу.';}
+else{
+document.getElementById('load').remove();
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.setClearColor(0x1b1c1f);
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(34,1,0.01,20);
+const ctr=new THREE.OrbitControls(cam,renderer.domElement);ctr.enableDamping=true;ctr.minDistance=0.35;ctr.maxDistance=2.6;ctr.enablePan=false;
+const resetView=()=>{cam.position.set(0.6,0.4,0.95);ctr.target.set(0.02,0.05,0.02);ctr.update();};
+resetView();
+scene.add(new THREE.HemisphereLight(0xffffff,0x3a3530,0.75));
+const d1=new THREE.DirectionalLight(0xffffff,0.85);d1.position.set(0.8,1.6,1.4);scene.add(d1);
+const d2=new THREE.DirectionalLight(0xffffff,0.3);d2.position.set(-1.2,0.4,0.8);scene.add(d2);
+const rr=(s,x0,y0,x1,y1,r)=>{s.moveTo(x0+r[0],y0);s.lineTo(x1-r[1],y0);s.quadraticCurveTo(x1,y0,x1,y0+r[1]);s.lineTo(x1,y1-r[2]);s.quadraticCurveTo(x1,y1,x1-r[2],y1);s.lineTo(x0+r[3],y1);s.quadraticCurveTo(x0,y1,x0,y1-r[3]);s.lineTo(x0,y0+r[0]);s.quadraticCurveTo(x0,y0,x0+r[0],y0);return s;};
+const cardMat=new THREE.MeshStandardMaterial({color:0x8e8b84,roughness:0.85});
+const cardDark=new THREE.MeshStandardMaterial({color:0x6b6964,roughness:0.9});
+const OPEN=[-0.3,0,0.32,0.16,[0.02,0.02,0.02,0.1]];
+const cs=rr(new THREE.Shape(),-0.55,-0.45,0.55,0.35,[0.04,0.04,0.04,0.04]);cs.holes.push(rr(new THREE.Path(),...OPEN));
+const card=new THREE.Mesh(new THREE.ExtrudeGeometry(cs,{depth:0.03,bevelEnabled:false,curveSegments:24}),cardMat);card.position.z=-0.03;scene.add(card);
+const back=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.22,0.02),cardDark);back.position.set(0.01,0.08,-0.04);scene.add(back);
+const rs=rr(new THREE.Shape(),-0.335,-0.035,0.355,0.195,[0.03,0.03,0.03,0.135]);rs.holes.push(rr(new THREE.Path(),...OPEN));
+scene.add(new THREE.Mesh(new THREE.ExtrudeGeometry(rs,{depth:0.012,bevelEnabled:true,bevelThickness:0.003,bevelSize:0.003,bevelSegments:2,curveSegments:24}),cardMat));
+const ps=rr(new THREE.Shape(),-0.28,-0.18,0.38,-0.07,[0.03,0.03,0.03,0.03]);
+scene.add(new THREE.Mesh(new THREE.ExtrudeGeometry(ps,{depth:0.09,bevelEnabled:true,bevelThickness:0.02,bevelSize:0.015,bevelSegments:4}),cardMat));
+const BY=0.1775,BX=[-0.17,-0.03,0.12,0.27];
+const boltMat=new THREE.MeshStandardMaterial({color:0x4a4946,roughness:0.5,metalness:0.4});
+const hex=(x,y)=>{const g=new THREE.CylinderGeometry(0.008,0.008,0.006,6);g.rotateX(Math.PI/2);const m=new THREE.Mesh(g,boltMat);m.position.set(x,y,0.017);scene.add(m);
+  const w=new THREE.CylinderGeometry(0.011,0.011,0.002,20);w.rotateX(Math.PI/2);const wm=new THREE.Mesh(w,boltMat);wm.position.set(x,y,0.014);scene.add(wm);};
+BX.forEach(x=>hex(x,BY));hex(-0.3175,0.03);hex(0.3375,0.09);
+const arm=new THREE.Group();scene.add(arm);
+const bodyMat=new THREE.MeshStandardMaterial({color:0x2c2e33,roughness:0.4,metalness:0.1});
+const fs=rr(new THREE.Shape(),-0.30,0.06,0.335,0.205,[0.015,0.015,0.02,0.09]);
+BX.forEach(x=>{const h=new THREE.Path();h.absarc(x,BY,0.0085,0,Math.PI*2,true);fs.holes.push(h);});
+const fl=new THREE.Mesh(new THREE.ExtrudeGeometry(fs,{depth:0.008,bevelEnabled:true,bevelThickness:0.002,bevelSize:0.002,bevelSegments:2,curveSegments:24}),bodyMat);fl.position.z=0.012;arm.add(fl);
+const ws=new THREE.Shape();ws.moveTo(0.02,0.135);ws.lineTo(0.105,0.135);ws.quadraticCurveTo(0.07,0.06,0.02,0.03);ws.lineTo(0.02,0.135);
+const wg=new THREE.ExtrudeGeometry(ws,{depth:0.56,bevelEnabled:true,bevelThickness:0.01,bevelSize:0.006,bevelSegments:3});wg.rotateY(-Math.PI/2);
+const wedge=new THREE.Mesh(wg,bodyMat);wedge.position.x=0.30;arm.add(wedge);
+const cv=document.createElement('canvas');cv.width=cv.height=128;const cx=cv.getContext('2d');
+const noise=[];for(let i=0;i<900;i++)noise.push([Math.random()*128,Math.random()*128,28+Math.random()*16]);
+const tex=new THREE.CanvasTexture(cv);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(22,22);
+const drawLeather=col=>{
+  cx.setLineDash([]);cx.fillStyle='#262321';cx.fillRect(0,0,128,128);
+  for(const [x,y,v] of noise){cx.fillStyle=`rgb(${v},${v-3},${v-5})`;cx.fillRect(x,y,2,2);}
+  const dia=()=>{cx.beginPath();cx.moveTo(0,64);cx.lineTo(64,0);cx.lineTo(128,64);cx.lineTo(64,128);cx.closePath();cx.stroke();};
+  cx.strokeStyle='#161413';cx.lineWidth=6;dia();
+  cx.strokeStyle=col;cx.lineWidth=2;cx.setLineDash([7,5]);dia();
+  tex.needsUpdate=true;
+};
+drawLeather(STITCH[0][1]);
+const leatherTop=new THREE.MeshStandardMaterial({map:tex,roughness:0.7});
+const leatherSide=new THREE.MeshStandardMaterial({color:0x262321,roughness:0.7});
+const pg=new THREE.ExtrudeGeometry(rr(new THREE.Shape(),-0.29,0.02,0.33,0.12,[0,0,0.03,0.05]),{depth:0.026,bevelEnabled:true,bevelThickness:0.009,bevelSize:0.008,bevelSegments:5,curveSegments:24});pg.rotateX(Math.PI/2);
+const pad=new THREE.Mesh(pg,[leatherTop,leatherSide]);pad.position.y=0.165;arm.add(pad);
+const capMat=new THREE.MeshStandardMaterial({color:0xd0d0d0,roughness:0.25,metalness:0.8});
+const sockMat=new THREE.MeshStandardMaterial({color:0x1d1d1d});
+BX.forEach(bx=>{const g=new THREE.CylinderGeometry(0.011,0.012,0.005,24);g.rotateX(Math.PI/2);const m=new THREE.Mesh(g,capMat);m.position.set(bx,BY,0.0245);arm.add(m);
+  const s=new THREE.CylinderGeometry(0.004,0.004,0.002,6);s.rotateX(Math.PI/2);const sm=new THREE.Mesh(s,sockMat);sm.position.set(bx,BY,0.0275);arm.add(sm);});
+const ledMat=new THREE.MeshStandardMaterial({color:0xef9f27,emissive:0xef9f27,emissiveIntensity:1.4});
+const led=new THREE.Mesh(new THREE.BoxGeometry(0.54,0.004,0.006),ledMat);led.position.set(0.015,0.127,0.105);arm.add(led);
+const ledLight=new THREE.PointLight(0xef9f27,0.7,0.35);ledLight.position.set(0.02,0.11,0.12);arm.add(ledLight);
+const lines=BX.map(bx=>{const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(bx,BY,0.02),new THREE.Vector3(bx,BY,0.03)]);
+  const l=new THREE.Line(g,new THREE.LineDashedMaterial({color:0xe2382b,dashSize:0.01,gapSize:0.007}));l.visible=false;scene.add(l);return l;});
+let exT=0,exC=0;
+const bEx=document.getElementById('bEx');
+bEx.addEventListener('click',()=>{exT=exT?0:1;bEx.setAttribute('aria-pressed',String(!!exT));bEx.textContent=exT?'Собрать':'Показать крепёж';});
+document.getElementById('bReset').addEventListener('click',resetView);
+swatches(document.getElementById('stitch'),STITCH,drawLeather,document.getElementById('stN'));
+swatches(document.getElementById('ledc'),LEDS,c=>{led.visible=!!c;ledLight.intensity=c?0.7:0;if(c){ledMat.color.set(c);ledMat.emissive.set(c);ledLight.color.set(c);}},document.getElementById('ledN'));
+const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();};
+const stageObs=new ResizeObserver(size);stageObs.observe(stage);size();
+const loop=()=>{
+  exC+=(exT-exC)*0.1;arm.position.z=0.17*exC;
+  lines.forEach(l=>{l.visible=exC>0.03;const p=l.geometry.attributes.position;p.setZ(1,0.02+0.17*exC);p.needsUpdate=true;l.computeLineDistances();});
+  ctr.update();renderer.render(scene,cam);requestAnimationFrame(loop);
+};
+loop();
+}
+}
+</script>
+</body>
+</html>

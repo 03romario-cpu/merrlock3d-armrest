@@ -1,0 +1,11 @@
+# CAD-исходники никогда не публикуем
+*.stp
+*.STP
+*.step
+*.STEP
+*.stl
+*.STL
+*.igs
+*.iges
+*.f3d
+*.3mf

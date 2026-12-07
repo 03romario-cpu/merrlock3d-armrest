@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ящик Merrlock3D</title>
+<style>
+/* VOICE: без слов, говорит сама деталь
+   IDEA: стенд контроля: модель на скане машины, как в программе у моделлера
+   PICTURE: CAD-модель обшивки поверх 3D-скана, на весь экран
+   COLOUR and TYPE: графитовый фон, зелёный скан, серая деталь, красный для выбранного
+   LAYOUT: вьюер на весь экран, внизу панель из иконок и цветов */
+:root{color-scheme:dark;--stage:#1b1c1f;--bar:rgba(20,21,24,.82);--line:rgba(255,255,255,.14);--ink:#eceae6;--red:#e2382b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--stage);color:var(--ink);overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%}
+#prog{position:fixed;left:0;top:0;height:3px;width:0;background:var(--red);transition:width .2s}
+#spin{position:fixed;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink);animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+#err{position:fixed;inset:0;display:none;place-items:center;font:15px system-ui,sans-serif;color:#c9c7c1;padding:24px;text-align:center}
+.bar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 14px;padding:10px 14px;border-radius:16px;background:var(--bar);border:1px solid var(--line);max-width:calc(100% - 24px)}
+.grp{display:flex;align-items:center;gap:8px}
+.sep{width:1px;height:28px;background:var(--line)}
+.ic{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.ic[aria-pressed=true]{background:var(--ink);color:#17181b}
+.ic svg{width:22px;height:22px}
+.sw{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--stage) inset}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media(max-width:600px){.sep{display:none}.sw{width:30px;height:30px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="prog"></div>
+<div id="spin" aria-label="Загрузка"></div>
+<div id="err">3D-модель не загрузилась. Обновите страницу.</div>
+<div class="bar">
+  <div class="grp">
+    <button class="ic" id="bScan" aria-pressed="true" aria-label="Скан машины" title="Скан машины"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></button>
+    <button class="ic" id="bGhost" aria-pressed="true" aria-label="Прозрачный скан" title="Прозрачный скан"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2.5"/></svg></button>
+    <button class="ic" id="bLift" aria-pressed="false" aria-label="Поднять ящик" title="Поднять ящик"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg></button>
+    <button class="ic" id="bReset" aria-label="Сбросить вид" title="Сбросить вид"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+  </div>
+  <span class="sep"></span>
+  <div class="grp" id="cols" role="group" aria-label="Цвет детали"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const COLS=[['серый грунт','#8d9097'],['чёрный','#26272a'],['белый','#e6e4df'],['графит','#4a4d54'],['бежевый','#b9ab93']];
+const prog=document.getElementById('prog'),spin=document.getElementById('spin');
+const fail=e=>{console.error(e);spin.remove();document.getElementById('err').style.display='grid';};
+async function getBytes(url,onp){
+  const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);
+  const total=+r.headers.get('Content-Length')||0;
+  if(!r.body||!total){const b=new Uint8Array(await r.arrayBuffer());onp(b.length,b.length);return b;}
+  const rd=r.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp(got,total);}
+  const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length;}return out;
+}
+if(!window.THREE){fail('libs');}
+else{
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.setClearColor(0x1b1c1f);
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(35,1,1,40000);scene.add(cam);
+const ctr=new THREE.OrbitControls(cam,renderer.domElement);ctr.enableDamping=true;ctr.screenSpacePanning=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x40444a,0.55));
+const head=new THREE.DirectionalLight(0xffffff,0.75);head.position.set(0.3,0.6,1);cam.add(head);
+const top=new THREE.DirectionalLight(0xffffff,0.25);top.position.set(0,1,0);scene.add(top);
+const scanMat=new THREE.MeshStandardMaterial({color:0x3aa64a,roughness:0.9,side:THREE.DoubleSide,transparent:true,opacity:0.3,depthWrite:false});
+const partMat=new THREE.MeshStandardMaterial({color:0x8d9097,roughness:0.42,metalness:0.08,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+let scanMesh=null,partGroup=null,home=null,liftH=0,liftT=0,liftC=0;
+const world=new THREE.Group();world.rotation.x=-Math.PI/2;scene.add(world);
+const fit=()=>{
+  const box=new THREE.Box3().setFromObject(partGroup||scanMesh);const c=box.getCenter(new THREE.Vector3());const s=box.getSize(new THREE.Vector3()).length();
+  const k=Math.max(1,1.3/(innerWidth/innerHeight));const d=s*1.6*k;
+  home={pos:new THREE.Vector3(c.x+d*0.6,c.y+d*0.8,c.z+d*0.45),tgt:c};
+  ctr.minDistance=s*0.15;ctr.maxDistance=s*6;
+};
+const resetView=()=>{if(!home)return;cam.position.copy(home.pos);ctr.target.copy(home.tgt);ctr.update();};
+const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();};
+const stageObs=new ResizeObserver(size);stageObs.observe(stage);size();
+const pr={scan:0,stp:0};const showP=()=>{prog.style.width=(5+80*(pr.scan*0.75+pr.stp*0.25))+'%';};
+const scanP=getBytes('scan.bin',(g,t)=>{pr.scan=g/t;showP();}).then(b=>{
+  const dv=new DataView(b.buffer);const nv=dv.getUint32(0,true),nt=dv.getUint32(4,true);
+  const mn=[0,1,2].map(i=>dv.getFloat32(8+i*4,true)),mx=[0,1,2].map(i=>dv.getFloat32(20+i*4,true));
+  const q=new Uint16Array(b.buffer,32,nv*3);const pos=new Float32Array(nv*3);
+  for(let i=0;i<nv*3;i++){const a=i%3;pos[i]=mn[a]+q[i]/65535*(mx[a]-mn[a]);}
+  let off=32+nv*6;off+=(4-off%4)%4;const idx=new Uint32Array(b.buffer,off,nt*3);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();
+  scanMesh=new THREE.Mesh(g,scanMat);world.add(scanMesh);
+  if(!partGroup){fit();resetView();}
+});
+const decodeBin=b=>{const dv=new DataView(b.buffer);const nv=dv.getUint32(0,true),nt=dv.getUint32(4,true);
+  const mn=[0,1,2].map(i=>dv.getFloat32(8+i*4,true)),mx=[0,1,2].map(i=>dv.getFloat32(20+i*4,true));
+  const q=new Uint16Array(b.buffer,32,nv*3);const pos=new Float32Array(nv*3);
+  for(let i=0;i<nv*3;i++){const a=i%3;pos[i]=mn[a]+q[i]/65535*(mx[a]-mn[a]);}
+  let off=32+nv*6;off+=(4-off%4)%4;const idx=new Uint32Array(b.buffer,off,nt*3);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();return g;};
+const partP=getBytes('part.bin',(g,t)=>{pr.stp=g/t;showP();}).then(b=>{
+  partGroup=new THREE.Group();
+  partGroup.add(new THREE.Mesh(decodeBin(b),partMat));
+  const pb=new THREE.Box3().setFromObject(partGroup);liftH=(pb.max.z-pb.min.z)*1.15;
+  world.add(partGroup);fit();resetView();
+});
+Promise.all([scanP,partP]).then(()=>{prog.style.width='100%';setTimeout(()=>prog.remove(),400);spin.remove();}).catch(fail);
+const bScan=document.getElementById('bScan'),bGhost=document.getElementById('bGhost');
+bScan.addEventListener('click',()=>{const on=bScan.getAttribute('aria-pressed')!=='true';bScan.setAttribute('aria-pressed',String(on));if(scanMesh)scanMesh.visible=on;});
+bGhost.addEventListener('click',()=>{const on=bGhost.getAttribute('aria-pressed')!=='true';bGhost.setAttribute('aria-pressed',String(on));scanMat.transparent=on;scanMat.opacity=on?0.3:1;scanMat.depthWrite=!on;scanMat.needsUpdate=true;});
+const bLift=document.getElementById('bLift');
+bLift.addEventListener('click',()=>{liftT=liftT?0:1;bLift.setAttribute('aria-pressed',String(!!liftT));});
+document.getElementById('bReset').addEventListener('click',()=>{const z=partGroup?partGroup.position.z:0;if(partGroup)partGroup.position.z=0;fit();if(partGroup)partGroup.position.z=z;resetView();});
+const cols=document.getElementById('cols');
+cols.innerHTML=COLS.map((c,i)=>`<button class="sw" aria-pressed="${i===0}" aria-label="${c[0]}" title="${c[0]}" style="background:${c[1]}"></button>`).join('');
+[...cols.children].forEach((b,i)=>b.addEventListener('click',()=>{[...cols.children].forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');partMat.color.set(COLS[i][1]);}));
+const loop=()=>{liftC+=(liftT-liftC)*0.08;if(partGroup)partGroup.position.z=liftH*liftC;ctr.update();renderer.render(scene,cam);requestAnimationFrame(loop);};
+loop();
+}
+}
+</script>
+</body>
+</html>
