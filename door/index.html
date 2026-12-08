@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Обшивка двери Merrlock3D</title>
+<style>
+/* VOICE: без слов, говорит сама деталь
+   IDEA: студийный рендер готовой обшивки: бежевая алькантара, тонированное стекло, дверь машины за ней
+   PICTURE: обшивка двери с подлокотником на скане двери, через стекло виден улица
+   COLOUR and TYPE: графитовый фон, бежевая алькантара, тёмное стекло, красный для фокуса
+   LAYOUT: вьюер на весь экран, внизу панель из иконок и двухцветных образцов */
+:root{color-scheme:dark;--stage:#1b1c1f;--bar:rgba(20,21,24,.82);--line:rgba(255,255,255,.14);--ink:#eceae6;--red:#e2382b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--stage);color:var(--ink);overflow:hidden}
+#stage{position:fixed;inset:0;background:radial-gradient(120% 90% at 50% 40%,#2a2b2f 0%,#1b1c1f 60%,#141518 100%)}
+#stage canvas{display:block;width:100%;height:100%}
+#prog{position:fixed;left:0;top:0;height:3px;width:0;background:var(--red);transition:width .2s}
+#spin{position:fixed;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink);animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+#err{position:fixed;inset:0;display:none;place-items:center;font:15px system-ui,sans-serif;color:#c9c7c1;padding:24px;text-align:center}
+.bar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 14px;padding:10px 14px;border-radius:16px;background:var(--bar);border:1px solid var(--line);max-width:calc(100% - 24px)}
+.grp{display:flex;align-items:center;gap:8px}
+.sep{width:1px;height:28px;background:var(--line)}
+.ic{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.ic[aria-pressed=true]{background:var(--ink);color:#17181b}
+.ic svg{width:22px;height:22px}
+.sw{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--stage) inset}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media(max-width:600px){.sep{display:none}.sw{width:30px;height:30px}.ic{width:42px;height:42px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="prog"></div>
+<div id="spin" aria-label="Загрузка"></div>
+<div id="err">3D-модель не загрузилась. Обновите страницу.</div>
+<div class="bar">
+  <div class="grp">
+    <button class="ic" id="bScan" aria-pressed="true" aria-label="Дверь машины" title="Дверь машины"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></button>
+    <button class="ic" id="bGhost" aria-pressed="false" aria-label="Прозрачная дверь" title="Прозрачная дверь"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2.5"/></svg></button>
+    <button class="ic" id="bGlass" aria-pressed="true" aria-label="Тонированное стекло" title="Тонированное стекло"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 15l7-7M11 17l6-6"/></svg></button>
+    <button class="ic" id="bLift" aria-pressed="false" aria-label="Разобрать" title="Разобрать"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg></button>
+    <button class="ic" id="bReset" aria-label="Сбросить вид" title="Сбросить вид"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+  </div>
+  <span class="sep"></span>
+  <div class="grp" id="cols" role="group" aria-label="Цвет алькантары"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+// пары цветов алькантары: [обшивка, подлокотник]
+const COLS=[['бежевый, подлокотник темнее','#b8a283','#97805f'],['песочный','#c6b493','#ad9573'],['бежевый в один тон','#b09a7a','#b09a7a'],['слоновая кость и латте','#d2c6ae','#a58e6e']];
+const prog=document.getElementById('prog'),spin=document.getElementById('spin');
+const fail=e=>{console.error(e);spin.remove();document.getElementById('err').style.display='grid';};
+async function getBytes(url,onp){
+  const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);
+  const total=+r.headers.get('Content-Length')||0;
+  if(!r.body||!total){const b=new Uint8Array(await r.arrayBuffer());onp(b.length,b.length);return b;}
+  const rd=r.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp(got,total);}
+  const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length;}return out;
+}
+if(!window.THREE){fail('libs');}
+else{
+const lin=h=>new THREE.Color(h).convertSRGBToLinear();
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,stencil:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.setClearColor(0x000000,0);
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.82;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,1,5,60000);scene.add(cam);
+const ctr=new THREE.OrbitControls(cam,renderer.domElement);ctr.enableDamping=true;ctr.screenSpacePanning=true;
+
+// студийное окружение для отражений в стекле и мягкого света на ткани
+{
+  const env=new THREE.Scene();
+  const room=new THREE.Mesh(new THREE.BoxGeometry(100,60,100),new THREE.MeshBasicMaterial({color:0x2c2d31,side:THREE.BackSide}));env.add(room);
+  const panel=(w,h,c,x,y,z,ry,rx)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,0);env.add(m);};
+  panel(60,14,0xffffff,0,29,0,0,Math.PI/2);          // большой софтбокс сверху
+  panel(22,34,0xe8e4dc,-49,4,10,Math.PI/2);           // боковой тёплый
+  panel(16,30,0xb8c4d0,49,2,-12,-Math.PI/2);          // боковой холодный
+  panel(70,8,0xd8dadc,0,10,49,Math.PI);               // полоса спереди — блик на стекле
+  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(env,0.03).texture;pm.dispose();
+}
+scene.add(new THREE.HemisphereLight(0xfff6ea,0x2e3034,0.18));
+const key=new THREE.DirectionalLight(0xfff1dc,1.35);key.position.set(-0.9,1.1,0.8);cam.add(key);
+const fill=new THREE.DirectionalLight(0xe6ecf5,0.25);fill.position.set(1,-0.2,0.6);cam.add(fill);
+const rim=new THREE.DirectionalLight(0xdfe8ff,0.45);rim.position.set(1,0.3,-0.6);scene.add(rim);
+
+// фактура алькантары: мелкий ворс, бесшовная, рисуется на лету
+const fiber=(()=>{
+  const S=512,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
+  const sm=document.createElement('canvas');sm.width=sm.height=128;const sx=sm.getContext('2d');
+  const id=sx.createImageData(128,128);for(let i=0;i<id.data.length;i+=4){const v=96+Math.random()*64;id.data[i]=id.data[i+1]=id.data[i+2]=v;id.data[i+3]=255;}sx.putImageData(id,0,0);
+  const big=document.createElement('canvas');big.width=big.height=S*3;const bx=big.getContext('2d');bx.imageSmoothingEnabled=true;
+  for(let a=0;a<3;a++)for(let b=0;b<3;b++)bx.drawImage(sm,a*S,b*S,S,S);
+  x.drawImage(big,S,S,S,S,0,0,S,S);
+  // ворсинки с переносом через край, слегка «причёсаны» в одну сторону
+  x.lineCap='round';
+  for(let i=0;i<5200;i++){
+    const px=Math.random()*S,py=Math.random()*S,a=0.6+(Math.random()-0.5)*1.6,l=2+Math.random()*7;
+    x.strokeStyle=Math.random()<0.5?'rgba(255,255,255,.16)':'rgba(0,0,0,.16)';x.lineWidth=0.6+Math.random()*0.9;
+    for(const ox of[-S,0,S])for(const oy of[-S,0,S]){x.beginPath();x.moveTo(px+ox,py+oy);x.lineTo(px+ox+Math.cos(a)*l,py+oy+Math.sin(a)*l);x.stroke();}
+  }
+  return c;
+})();
+const mkTex=(canvas,srgb)=>{const t=new THREE.CanvasTexture(canvas);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(srgb)t.encoding=THREE.sRGBEncoding;return t;};
+const bumpTex=mkTex(fiber,false);
+const mapTex=(()=>{const S=512,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,S,S);
+  for(let i=0;i<70;i++){const cx=Math.random()*S,cy=Math.random()*S,r=30+Math.random()*90,d=Math.random()<0.5;for(const ox of[-S,0,S])for(const oy of[-S,0,S]){const g=x.createRadialGradient(cx+ox,cy+oy,0,cx+ox,cy+oy,r);g.addColorStop(0,d?'rgba(0,0,0,.022)':'rgba(255,255,255,.022)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(cx+ox-r,cy+oy-r,r*2,r*2);}}
+  x.globalAlpha=0.28;x.drawImage(fiber,0,0);return mkTex(c,true);})();
+const suede=(hex,po)=>{const m=new THREE.MeshPhysicalMaterial({color:lin(hex),map:mapTex,bumpMap:bumpTex,bumpScale:0.8,roughness:0.96,metalness:0,envMapIntensity:0.32,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:po,polygonOffsetUnits:po});
+  m.sheen=lin('#fff1dc').multiplyScalar(0.45);return m;};
+const cardMat=suede(COLS[0][1],-1),baseMat=suede(COLS[0][2],-3);
+// вставка — внутренняя закладная под основой подлокотника, видна только при разборе
+const insMat=new THREE.MeshStandardMaterial({color:lin('#4f4a44'),roughness:0.62,metalness:0.05,envMapIntensity:0.5,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const scanMat=new THREE.MeshStandardMaterial({color:lin('#3d4046'),roughness:0.55,metalness:0.35,envMapIntensity:0.6,side:THREE.DoubleSide});
+
+// UV кубической проекцией: ворс ложится ровно на любые грани
+const boxUV=(g,mm)=>{const p=g.attributes.position,n=g.attributes.normal,uv=new Float32Array(p.count*2);
+  for(let i=0;i<p.count;i++){const ax=Math.abs(n.getX(i)),ay=Math.abs(n.getY(i)),az=Math.abs(n.getZ(i));let u,v;
+    if(az>=ax&&az>=ay){u=p.getX(i);v=p.getY(i);}else if(ax>=ay){u=p.getY(i);v=p.getZ(i);}else{u=p.getX(i);v=p.getZ(i);}
+    uv[i*2]=u/mm;uv[i*2+1]=v/mm;}
+  g.setAttribute('uv',new THREE.BufferAttribute(uv,2));};
+const decodeBin=b=>{const dv=new DataView(b.buffer);const nv=dv.getUint32(0,true),nt=dv.getUint32(4,true);
+  const mn=[0,1,2].map(i=>dv.getFloat32(8+i*4,true)),mx=[0,1,2].map(i=>dv.getFloat32(20+i*4,true));
+  const q=new Uint16Array(b.buffer,32,nv*3);const pos=new Float32Array(nv*3);
+  for(let i=0;i<nv*3;i++){const a=i%3;pos[i]=mn[a]+q[i]/65535*(mx[a]-mn[a]);}
+  let off=32+nv*6;off+=(4-off%4)%4;const idx=new Uint32Array(b.buffer,off,nt*3);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();return g;};
+
+const door=new THREE.Group();scene.add(door); // в координатах двери: Y вверх, +Z в салон
+
+// стекло: поверхность по кромкам проёма, чуть наружу; улица видна только сквозь стекло (stencil)
+const fz=(x,y)=>-139.673+0.06785*y+0.0002459*y*y-0.00922*x-9;
+const glassGeo=(()=>{const x0=-192,x1=386,y0=168,y1=694,r=48,s=new THREE.Shape();
+  s.moveTo(x0+r,y0);s.lineTo(x1-r,y0);s.quadraticCurveTo(x1,y0,x1,y0+r);s.lineTo(x1,y1-r);s.quadraticCurveTo(x1,y1,x1-r,y1);
+  s.lineTo(x0+r,y1);s.quadraticCurveTo(x0,y1,x0,y1-r);s.lineTo(x0,y0+r);s.quadraticCurveTo(x0,y0,x0+r,y0);
+  const g=new THREE.ExtrudeGeometry(s,{depth:4,bevelEnabled:false,curveSegments:10});const p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setZ(i,fz(x,y)-p.getZ(i));}
+  g.computeVertexNormals();return g;})();
+const glassMask=new THREE.Mesh(glassGeo,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,transparent:true,
+  stencilWrite:true,stencilRef:1,stencilFunc:THREE.AlwaysStencilFunc,stencilZPass:THREE.ReplaceStencilOp}));
+glassMask.renderOrder=10;
+const street=(()=>{const W=1024,H=768,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const hz=H*0.52;
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#6f93b4');g.addColorStop(0.45,'#cfdbe4');g.addColorStop(0.52,'#e9edee');g.addColorStop(0.53,'#7c8379');g.addColorStop(0.7,'#5d625d');g.addColorStop(1,'#353836');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const blob=(cx,cy,rr,col)=>{const rg=x.createRadialGradient(cx,cy,0,cx,cy,rr);rg.addColorStop(0,col);rg.addColorStop(1,col.replace(/[\d.]+\)$/,'0)'));x.fillStyle=rg;x.fillRect(cx-rr,cy-rr,rr*2,rr*2);};
+  for(let i=0;i<9;i++)blob(Math.random()*W,hz+20,90+Math.random()*120,'rgba(150,154,150,.5)');       // дома вдали
+  for(let i=0;i<40;i++)blob(Math.random()*W,hz-10-Math.random()*70,35+Math.random()*80,'rgba(44,62,44,.6)'); // деревья
+  x.fillStyle='rgba(255,255,255,.18)';x.fillRect(0,H*0.8,W,6);                                            // разметка
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;})();
+const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(3600,2700),new THREE.MeshBasicMaterial({map:street,depthWrite:false,transparent:true,toneMapped:false,
+  stencilWrite:true,stencilRef:1,stencilFunc:THREE.EqualStencilFunc,stencilFail:THREE.KeepStencilOp,stencilZFail:THREE.KeepStencilOp,stencilZPass:THREE.KeepStencilOp}));
+backdrop.position.set(100,520,-1300);backdrop.renderOrder=11;
+// тонировка (затемняет улицу) + отдельный слой отражений поверх
+const glass=new THREE.Mesh(glassGeo,new THREE.MeshBasicMaterial({color:lin('#0a0f12'),transparent:true,opacity:0.7,depthWrite:false,side:THREE.DoubleSide}));glass.renderOrder=12;
+const refl=new THREE.Mesh(glassGeo,new THREE.MeshStandardMaterial({color:0xffffff,metalness:1,roughness:0.05,envMapIntensity:0.32,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));refl.renderOrder=13;
+const glassGrp=new THREE.Group();glassGrp.add(glassMask,backdrop,glass,refl);door.add(glassGrp);
+
+let scanMesh=null,partGroup=null,home=null,liftT=0,liftC=0;
+const fit=()=>{
+  const box=new THREE.Box3();if(partGroup)box.expandByObject(partGroup);else if(scanMesh)box.expandByObject(scanMesh);
+  const c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3());
+  const t=Math.tan(THREE.MathUtils.degToRad(cam.fov/2));
+  const d=Math.max(sz.y/2/t,sz.x/2/(t*cam.aspect))*1.22+sz.z;
+  const dir=new THREE.Vector3(-0.42,0.14,1).normalize();
+  home={pos:c.clone().addScaledVector(dir,d),tgt:c.clone().add(new THREE.Vector3(0,-sz.y*0.03,0))};
+  const s=sz.length();ctr.minDistance=s*0.08;ctr.maxDistance=s*6;
+};
+const resetView=()=>{if(!home)return;cam.position.copy(home.pos);ctr.target.copy(home.tgt);ctr.update();};
+const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(home&&!moved){fit();resetView();}};
+let moved=false;ctr.addEventListener('start',()=>{moved=true;});
+const stageObs=new ResizeObserver(size);stageObs.observe(stage);size();
+const pr={scan:0,stp:0};const showP=()=>{prog.style.width=(5+80*(pr.scan*0.6+pr.stp*0.4))+'%';};
+const scanP=getBytes('scan.bin',(g,t)=>{pr.scan=g/t;showP();}).then(b=>{
+  scanMesh=new THREE.Mesh(decodeBin(b),scanMat);door.add(scanMesh);
+  if(!partGroup){fit();resetView();}
+});
+// разбор: обшивка отходит от двери, вставка — от обшивки, основа подлокотника снимается с вставки
+const PARTS=[{f:'card.bin',m:cardMat,mv:[0,0,170]},{f:'insert.bin',m:insMat,mv:[0,0,290]},{f:'base.bin',m:baseMat,mv:[0,0,430]}];
+const stpGot=PARTS.map(()=>0),stpTot=PARTS.map(()=>1);
+const partP=Promise.all(PARTS.map((p,i)=>getBytes(p.f,(g,t)=>{stpGot[i]=g;stpTot[i]=t;pr.stp=stpGot.reduce((a,b)=>a+b,0)/stpTot.reduce((a,b)=>a+b,0);showP();}))).then(bufs=>{
+  partGroup=new THREE.Group();
+  bufs.forEach((buf,i)=>{const geo=decodeBin(buf);boxUV(geo,150);const g=new THREE.Group();g.add(new THREE.Mesh(geo,PARTS[i].m));g.userData.mv=PARTS[i].mv;partGroup.add(g);});
+  door.add(partGroup);fit();resetView();
+});
+Promise.all([scanP,partP]).then(()=>{prog.style.width='100%';setTimeout(()=>prog.remove(),400);spin.remove();}).catch(fail);
+
+const tog=(id,fn)=>{const b=document.getElementById(id);b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));fn(on);});};
+tog('bScan',on=>{if(scanMesh)scanMesh.visible=on;});
+tog('bGhost',on=>{scanMat.transparent=on;scanMat.opacity=on?0.28:1;scanMat.depthWrite=!on;scanMat.needsUpdate=true;});
+tog('bGlass',on=>{glassGrp.visible=on;});
+tog('bLift',on=>{liftT=on?1:0;});
+document.getElementById('bReset').addEventListener('click',()=>{moved=false;const lc=liftC;liftC=0;place();fit();liftC=lc;place();resetView();});
+const cols=document.getElementById('cols');
+cols.innerHTML=COLS.map((c,i)=>`<button class="sw" aria-pressed="${i===0}" aria-label="${c[0]}" title="${c[0]}" style="background:linear-gradient(135deg,${c[1]} 0 50%,${c[2]} 50% 100%)"></button>`).join('');
+[...cols.children].forEach((b,i)=>b.addEventListener('click',()=>{[...cols.children].forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');
+  cardMat.color.copy(lin(COLS[i][1]));baseMat.color.copy(lin(COLS[i][2]));}));
+const place=()=>{if(partGroup)for(const g of partGroup.children){const m=g.userData.mv;g.position.set(m[0]*liftC,m[1]*liftC,m[2]*liftC);}};
+const loop=()=>{liftC+=(liftT-liftC)*0.08;place();ctr.update();renderer.render(scene,cam);requestAnimationFrame(loop);};
+loop();
+}
+}
+</script>
+</body>
+</html>
