@@ -55,7 +55,9 @@ html,body{margin:0;height:100%;background:var(--stage);color:var(--ink);overflow
 <script>
 {
 // пары цветов алькантары: [обшивка, подлокотник]
-const COLS=[['бежевый, подлокотник темнее','#b8a283','#97805f'],['песочный','#c6b493','#ad9573'],['бежевый в один тон','#b09a7a','#b09a7a'],['слоновая кость и латте','#d2c6ae','#a58e6e']];
+// цвета экокожи на микрофибре: [название, цвет в сцене с поправкой на свет, цвет образца для кружка]
+// N-34 снят с фото образца Car-atelie, баланс белого — по наклейке
+const COLS=[['Car-atelie N-34','#c0a68f','#d0bba8'],['сливочный','#cfbca3','#e0d3c0'],['светлый грей','#b1a697','#c0bbb0'],['серый','#a69e93','#b4b2ac'],['карамель','#aa8b6c','#b89c80']];
 const prog=document.getElementById('prog'),spin=document.getElementById('spin');
 const fail=e=>{console.error(e);spin.remove();document.getElementById('err').style.display='grid';};
 async function getBytes(url,onp){
@@ -87,6 +89,7 @@ const ctr=new THREE.OrbitControls(cam,renderer.domElement);ctr.enableDamping=tru
   panel(22,34,0xe8e4dc,-49,4,10,Math.PI/2);           // боковой тёплый
   panel(16,30,0xb8c4d0,49,2,-12,-Math.PI/2);          // боковой холодный
   panel(70,8,0xd8dadc,0,10,49,Math.PI);               // полоса спереди — блик на стекле
+  {const m=new THREE.Mesh(new THREE.PlaneGeometry(40,12),new THREE.MeshBasicMaterial({color:new THREE.Color(2.3,2.25,2.2),side:THREE.DoubleSide}));m.position.set(-6,-15,46);m.rotation.set(-0.45,Math.PI,0);env.add(m);} // софтбокс спереди снизу — блик глубокого лака
   const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(env,0.03).texture;pm.dispose();
 }
 scene.add(new THREE.HemisphereLight(0xfff6ea,0x2e3034,0.18));
@@ -118,7 +121,7 @@ const mapTex=(()=>{const S=512,c=document.createElement('canvas');c.width=c.heig
   x.globalAlpha=0.28;x.drawImage(fiber,0,0);return mkTex(c,true);})();
 const suede=(hex,po)=>{const m=new THREE.MeshPhysicalMaterial({color:lin(hex),map:mapTex,bumpMap:bumpTex,bumpScale:0.6,roughness:0.96,metalness:0,envMapIntensity:0.32,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:po,polygonOffsetUnits:po});
   m.sheen=lin('#fff1dc').multiplyScalar(0.45);return m;};
-const cardMat=suede(COLS[0][1],-1),baseMat=suede(COLS[0][2],-3);
+const cardMat=suede(COLS[0][1],-1),baseMat=suede(COLS[0][1],-3);
 // вставка — внутренняя закладная под основой подлокотника, видна только при разборе
 const insMat=new THREE.MeshStandardMaterial({color:lin('#4f4a44'),roughness:0.62,metalness:0.05,envMapIntensity:0.5,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 const scanMat=new THREE.MeshStandardMaterial({color:lin('#3d4046'),roughness:0.55,metalness:0.35,envMapIntensity:0.6,side:THREE.DoubleSide});
@@ -268,40 +271,87 @@ const addSpeaker=cardMesh=>{
   door.add(frame(spk));
 };
 
-// ---------- массив дерева на кармане: 5 мм, волокно вдоль накладки ----------
-const WOODS=[['орех',[124,92,70],[86,61,45],[44,30,22]],['дуб',[198,166,124],[168,135,96],[118,90,60]],['тик',[166,116,74],[134,90,54],[80,54,32]]];
-const W0=[-116,-610,410,201]; // начало и размер накладки, мм — для развёртки текстуры без повторов
+// ---------- массив дерева на кармане: 5 мм, глубокий лак и перелив волокна ----------
+// перелив (шатоянс): полосы фигуры светлеют и темнеют в зависимости от угла взгляда — как у настоящего фигурного массива
+const WOODS=[
+  {name:'орех с переливом',sw:'linear-gradient(100deg,#5a3e2c,#7e5a42 40%,#45301f 60%,#735139)',chat:0.13},
+  {name:'карельская берёза',sw:'radial-gradient(circle at 35% 40%,#5a3a1e 0 8%,transparent 9%),radial-gradient(circle at 65% 65%,#5a3a1e 0 7%,transparent 8%),linear-gradient(100deg,#d8a965,#c08a4c 50%,#e0b36e)',chat:0.2},
+  {name:'клён «тигровый»',sw:'repeating-linear-gradient(10deg,#e6cc9e 0 4px,#c9a573 4px 6px)',chat:0.24},
+  {name:'макассар',sw:'repeating-linear-gradient(100deg,#2f1f16 0 4px,#8c623a 4px 6px,#3a271b 6px 9px)',chat:0.07}];
+const W0=[-116,-610,410,201]; // начало и размер накладки, мм — развёртка текстуры без повторов
 const woodUV=g=>{const p=g.attributes.position,n=g.attributes.normal,uv=new Float32Array(p.count*2);
   for(let i=0;i<p.count;i++){const ax=Math.abs(n.getX(i)),ay=Math.abs(n.getY(i)),az=Math.abs(n.getZ(i));const u=(p.getX(i)-W0[0])/W0[2];
     uv[i*2]=ax>ay&&ax>az?(p.getY(i)-W0[1])/W0[2]:u;uv[i*2+1]=az>=ay&&az>=ax?(p.getY(i)-W0[1])/W0[3]:p.getZ(i)/W0[3];}
   g.setAttribute('uv',new THREE.BufferAttribute(uv,2));};
 const woodTex=(()=>{const cache={};return k=>{if(cache[k])return cache[k];
-  const [,L,M,D]=WOODS[k],Wd=2048,Ht=1024;
-  let st=1234567+k*7919;const rnd=()=>{st=(st+0x6D2B79F5)>>>0;let t=st;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};
+  const Wd=2048,Ht=1024,MMX=W0[2]/Wd,MMY=W0[3]/Ht;
+  let st=987654+k*7919;const rnd=()=>{st=(st+0x6D2B79F5)>>>0;let t=st;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};
   const G=256,grid=new Float32Array(G*G);for(let i=0;i<grid.length;i++)grid[i]=rnd();
   const nz=(u,v)=>{const xi=Math.floor(u),yi=Math.floor(v),xf=u-xi,yf=v-yi,x0=xi&255,x1=(xi+1)&255,y0=(yi&255)*G,y1=((yi+1)&255)*G;
     const sx=xf*xf*(3-2*xf),sy=yf*yf*(3-2*yf),a=grid[y0+x0]+(grid[y0+x1]-grid[y0+x0])*sx,b=grid[y1+x0]+(grid[y1+x1]-grid[y1+x0])*sx;return a+(b-a)*sy;};
-  const cv=document.createElement('canvas');cv.width=Wd;cv.height=Ht;const cx=cv.getContext('2d'),img=cx.createImageData(Wd,Ht),d=img.data;
-  const bv=document.createElement('canvas');bv.width=Wd;bv.height=Ht;const bx=bv.getContext('2d'),bimg=bx.createImageData(Wd,Ht),bd=bimg.data;
-  const sp=7.5,yc=92+rnd()*16,h=34+rnd()*10,sl=0.11;
-  for(let py=0;py<Ht;py++){const Y=(1-py/Ht)*W0[3];
-    for(let px=0;px<Wd;px++){const X=px/Wd*W0[2];
-      // кольца как у доски тангенциального распила: «собор» из дуг + плавные волны
-      const w1=nz(X*0.008,Y*0.03)*2-1,w2=nz(X*0.02+40,Y*0.08)*2-1;
-      const z=h+sl*X+4*w1,yy=Y-yc+1.2*w2;
-      const rho=Math.sqrt(yy*yy+z*z)+1.2*w1;
-      const t=rho/sp-Math.floor(rho/sp);
-      const late=Math.min(1,Math.max(0,(t-0.55)/0.35))*(t<0.93?1:(1-t)/0.07);  // поздняя древесина, мягко
-      const fib=nz(X*0.01+90,Y*1.8)-0.5,fib2=nz(X*0.08+17,Y*7)-0.5;          // длинные и мелкие волокна вдоль доски
-      const tone=nz(X*0.004+7,Y*0.015);
-      const pore=nz(X*0.5+13,Y*14)>0.82?0.8:1;                              // поры
-      const i=(py*Wd+px)*4;
-      for(let c=0;c<3;c++){let v=L[c]+(M[c]-L[c])*tone;v=v+(D[c]-v)*late*0.42;v*=1+fib*0.24+fib2*0.08;v*=pore;d[i+c]=v;}
-      d[i+3]=255;const bvv=200-late*90-(pore<1?70:0)+fib*40;bd[i]=bd[i+1]=bd[i+2]=bvv;bd[i+3]=255;}}
-  cx.putImageData(img,0,0);bx.putImageData(bimg,0,0);
-  return cache[k]={map:mkTex(cv,true),bump:mkTex(bv,false)};};})();
-const woodMat=new THREE.MeshPhysicalMaterial({roughness:0.5,metalness:0,clearcoat:0.45,clearcoatRoughness:0.26,bumpScale:0.25,envMapIntensity:0.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-const setWood=k=>{const t=woodTex(k);woodMat.map=t.map;woodMat.bumpMap=t.bump;woodMat.needsUpdate=true;};
+  const mk=()=>{const c=document.createElement('canvas');c.width=Wd;c.height=Ht;const x=c.getContext('2d');return {c,x,img:x.createImageData(Wd,Ht)};};
+  const col=mk(),bmp=mk(),fig=mk();const d=col.img.data,bd=bmp.img.data,fd=fig.img.data;
+  const sm=(a,b,t)=>{t=Math.min(1,Math.max(0,(t-a)/(b-a)));return t*t*(3-2*t);};
+  const mix=(A,B,t)=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t];
+  const yc=90+rnd()*20,hh=34+rnd()*10;
+  for(let py=0;py<Ht;py++){const Y=(Ht-py)*MMY;
+    for(let px=0;px<Wd;px++){const X=px*MMX;
+      const w1=nz(X*0.008,Y*0.03)*2-1,w2=nz(X*0.02+40,Y*0.08)*2-1,fib=nz(X*0.01+90,Y*1.8)-0.5,fib2=nz(X*0.08+17,Y*7)-0.5;
+      let c,ph,bump,pore=nz(X*0.5+13,Y*14)>0.83?0.82:1,fa=0.3+0.7*sm(0.2,0.8,nz(X*0.007+21,Y*0.014));
+      if(k===0){ // орех: «собор» колец + поперечная волна-перелив
+        const z=hh+0.11*X+4*w1,yy=Y-yc+1.2*w2,rho=Math.sqrt(yy*yy+z*z)+1.2*w1,t=rho/7.5-Math.floor(rho/7.5);
+        const late=sm(0.55,0.9,t)*(t<0.93?1:(1-t)/0.07),tone=nz(X*0.004+7,Y*0.015);
+        c=mix(mix([122,88,64],[84,59,42],tone),[38,25,17],late*0.5);ph=X*0.28+5*nz(X*0.012,Y*0.03)+2*nz(X*0.05,Y*0.12);
+        c=c.map(v=>v*(1+fib*0.24+fib2*0.08)*pore);bump=200-late*80+fib*40-(pore<1?60:0);}
+      else if(k===1){ // карельская берёза: медовый тон, волнистое волокно, «глазки» дорисуем ниже
+        const g=Y+7*(nz(X*0.03,Y*0.05)*2-1)+2.2*(nz(X*0.15,Y*0.22)*2-1),str=0.5+0.5*Math.sin(g*1.25),tone=nz(X*0.006,Y*0.02);
+        c=mix(mix([226,178,104],[198,142,74],tone),[150,98,48],str*0.28);ph=g*0.6+4*nz(X*0.03,Y*0.05);
+        c=c.map(v=>v*(1+fib*0.12+fib2*0.06));bump=190-str*40+fib*30;}
+      else if(k===2){ // тигровый клён: поперечные «пламенные» полосы, сильный перелив
+        const p2=X*0.4+3.2*(nz(X*0.006,Y*0.01)*2-1)+0.9*(nz(X*0.03,Y*0.06)*2-1)+0.6*(nz(X*0.01,Y*0.3)*2-1),amp=0.25+0.75*sm(0.25,0.75,nz(X*0.008+5,Y*0.012)),sp=amp*(0.5+0.5*Math.cos(p2)),tone=nz(X*0.005,Y*0.02);
+        c=mix(mix([234,210,166],[216,184,134],tone),[184,144,94],Math.pow(sp,2)*0.3);ph=p2;fa=amp;
+        c=c.map(v=>v*(1+fib*0.1+fib2*0.05));bump=205-Math.pow(sp,3)*25+fib*25;}
+      else{ // макассар: тёмный эбен с рыжими полосами вдоль волокна
+        const bnd=nz(X*0.002,Y*0.16)+0.3*nz(X*0.006,Y*0.55)+0.08*nz(X*0.03,Y*2),lt=sm(0.74,0.78,bnd),thin=sm(0.48,0.5,nz(X*0.006+3,Y*0.9))*(1-sm(0.5,0.52,nz(X*0.006+3,Y*0.9)));
+        c=mix([40,26,18],[152,106,64],lt*0.9);c=mix(c,[22,14,10],thin*0.6);ph=X*0.2+5*nz(X*0.01,Y*0.1);
+        c=c.map(v=>v*(1+fib*0.18+fib2*0.08)*pore);bump=180+lt*30+fib*40-(pore<1?50:0);}
+      const i=(py*Wd+px)*4;d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=255;bd[i]=bd[i+1]=bd[i+2]=bump;bd[i+3]=255;
+      fd[i]=127.5+127.5*fa*Math.cos(ph);fd[i+1]=127.5+127.5*fa*Math.sin(ph);fd[i+2]=0;fd[i+3]=255;}}
+  col.x.putImageData(col.img,0,0);bmp.x.putImageData(bmp.img,0,0);fig.x.putImageData(fig.img,0,0);
+  if(k===1){ // «глазки» карельской берёзы: тёмные вытянутые точки ручейками по волокну
+    const x=col.x,bx=bmp.x;
+    // тёмные «языки пламени» — мягкие вытянутые разводы
+    for(let i=0;i<55;i++){const cx=rnd()*Wd,cy=rnd()*Ht,rx=(8+rnd()*30)/MMX,ry=(2+rnd()*6)/MMY,a=(rnd()-0.5)*0.5;
+      const g=x.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'rgba(150,92,40,0.32)');g.addColorStop(1,'rgba(150,92,40,0)');
+      x.save();x.translate(cx,cy);x.rotate(a);x.scale(rx,ry);x.fillStyle=g;x.beginPath();x.arc(0,0,1,0,7);x.fill();x.restore();}
+    // «глазки»: ручейки, которые вьются, точки разного размера, иногда одиночные
+    for(let s=0;s<120;s++){let X=rnd()*W0[2],Y=rnd()*W0[3],dir=(rnd()-0.5)*0.8;const n=6+rnd()*28;
+      for(let j=0;j<n;j++){dir+=(rnd()-0.5)*0.7;X+=Math.cos(dir)*(1.5+rnd()*5);Y+=Math.sin(dir)*(1.5+rnd()*5)*0.6;if(X<0||X>W0[2]||Y<0||Y>W0[3])break;
+        const big=rnd()<0.12,L=(big?1.8+rnd()*2:0.4+rnd()*1.3)/MMX,Wt=(big?0.8+rnd()*0.8:0.25+rnd()*0.5)/MMY,cx=X/MMX,cy=Ht-Y/MMY,a=dir*0.6;
+        for(const [ctx,fill,sc] of [[x,'rgba(160,104,50,0.3)',2.4],[x,big?'rgba(58,32,14,0.95)':'rgba(80,46,20,0.85)',1],[bx,'rgba(60,60,60,0.9)',1]]){
+          ctx.fillStyle=fill;ctx.beginPath();ctx.ellipse(cx,cy,L*sc/2,Wt*sc/2,a,0,7);ctx.fill();}}}}
+  const map=mkTex(col.c,true),bump=mkTex(bmp.c,false),figT=mkTex(fig.c,false);
+  return cache[k]={map,bump,fig:figT};};})();
+const woodMat=new THREE.MeshPhysicalMaterial({roughness:0.38,metalness:0,clearcoat:1,clearcoatRoughness:0.035,bumpScale:0.18,envMapIntensity:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+// глубина под лаком: узор чуть «плавает» под прозрачным слоем + перелив по углу взгляда
+const woodU={uCam:{value:new THREE.Vector3()},uFig:{value:null},uChat:{value:0.17},uDepth:{value:1.6}};
+woodMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,woodU);
+  sh.vertexShader='varying vec3 vObj;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vObj=position;');
+  sh.fragmentShader='uniform vec3 uCam;uniform sampler2D uFig;uniform float uChat,uDepth;varying vec3 vObj;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+#ifdef USE_MAP
+  vec3 Vo=normalize(uCam-vObj);
+  vec2 par=Vo.xy/max(Vo.z,0.3);
+  vec4 top=texture2D(map,vUv);
+  vec4 low=texture2D(map,vUv-par*vec2(uDepth/410.0,uDepth/201.0));
+  vec4 texelColor=mapTexelToLinear(mix(top,low*vec4(0.86,0.83,0.8,1.0),0.32));
+  vec2 f=texture2D(uFig,vUv).rg*2.0-1.0;
+  float a=dot(Vo.xy,vec2(6.5,2.2));
+  float s=f.x*cos(a)-f.y*sin(a);
+  texelColor.rgb*=1.0+uChat*s;
+  diffuseColor*=texelColor;
+#endif`);};
+let woodMesh=null;
+const setWood=k=>{const t=woodTex(k);woodMat.map=t.map;woodMat.bumpMap=t.bump;woodU.uFig.value=t.fig;woodU.uChat.value=WOODS[k].chat;woodMat.needsUpdate=true;};
 setWood(0);
 
 // ---------- загрузка ----------
@@ -313,9 +363,12 @@ const fit=()=>{
   liftC=lc;place();pivot.rotation.y=dr;
   const c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3());
   const t=Math.tan(THREE.MathUtils.degToRad(cam.fov/2));
-  const d=Math.max(sz.y/2/t,sz.x/2/(t*cam.aspect))*1.22+sz.z;
+  // нижняя панель закрывает часть экрана: вписываем дверь в свободную область над ней
+  const H=stage.clientHeight||1,bar=(document.querySelector('.bar').getBoundingClientRect().height||0)+24,free=Math.max(0.5,(H-bar)/H);
+  const d=Math.max(sz.y/2/t/free,sz.x/2/(t*cam.aspect))*1.18+sz.z;
   const dir=new THREE.Vector3(-0.42,0.3,1).normalize();
-  home={pos:c.clone().addScaledVector(dir,d),tgt:c.clone().add(new THREE.Vector3(0,-sz.y*0.03,0))};
+  const lift=(1-free)*d*t; // сдвиг взгляда вниз — дверь поднимается в свободную область
+  home={pos:c.clone().addScaledVector(dir,d).add(new THREE.Vector3(0,-lift,0)),tgt:c.clone().add(new THREE.Vector3(0,-lift-sz.y*0.02,0))};
   const s=sz.length();ctr.minDistance=s*0.05;ctr.maxDistance=s*6;
 };
 const resetView=()=>{if(!home)return;cam.position.copy(home.pos);ctr.target.copy(home.tgt);ctr.update();};
@@ -333,7 +386,7 @@ const PARTS=[{f:'card.bin',m:cardMat,mv:[0,0,170]},{f:'insert.bin',m:insMat,mv:[
 const stpGot=PARTS.map(()=>0),stpTot=PARTS.map(()=>1);
 const partP=Promise.all(PARTS.map((p,i)=>getBytes(p.f,(g,t)=>{stpGot[i]=g;stpTot[i]=t;pr.stp=stpGot.reduce((a,b)=>a+b,0)/stpTot.reduce((a,b)=>a+b,0);showP();}))).then(bufs=>{
   partGroup=new THREE.Group();
-  bufs.forEach((buf,i)=>{const geo=decodeBin(buf);if(PARTS[i].uv==='wood')woodUV(geo);else boxUV(geo,150);const g=new THREE.Group();g.add(new THREE.Mesh(geo,PARTS[i].m));g.userData.mv=PARTS[i].mv;partGroup.add(g);});
+  bufs.forEach((buf,i)=>{const geo=decodeBin(buf);if(PARTS[i].uv==='wood')woodUV(geo);else boxUV(geo,150);const g=new THREE.Group();const me=new THREE.Mesh(geo,PARTS[i].m);if(PARTS[i].uv==='wood')woodMesh=me;g.add(me);g.userData.mv=PARTS[i].mv;partGroup.add(g);});
   door.add(partGroup);door.updateMatrixWorld(true);
   addButtons(partGroup.children[2]);addSpeaker(partGroup.children[0].children[0]);
   fit();resetView();
@@ -347,13 +400,12 @@ tog('bGhost',on=>{scanMat.transparent=on;scanMat.opacity=on?0.28:1;scanMat.depth
 tog('bLift',on=>{liftT=on?1:0;});
 document.getElementById('bReset').addEventListener('click',()=>{moved=false;fit();resetView();});
 const woods=document.getElementById('woods');
-const rgb=c=>`rgb(${c.join(',')})`;
-woods.innerHTML=WOODS.map((w,i)=>`<button class="sw" aria-pressed="${i===0}" aria-label="массив: ${w[0]}" title="Массив: ${w[0]}" style="background:repeating-linear-gradient(100deg,${rgb(w[1])} 0 3px,${rgb(w[2])} 3px 6px,${rgb(w[3])} 6px 7px)"></button>`).join('');
+woods.innerHTML=WOODS.map((w,i)=>`<button class="sw" aria-pressed="${i===0}" aria-label="массив: ${w.name}" title="Массив: ${w.name}" style="background:${w.sw}"></button>`).join('');
 [...woods.children].forEach((b,i)=>b.addEventListener('click',()=>{[...woods.children].forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');setWood(i);}));
 const cols=document.getElementById('cols');
-cols.innerHTML=COLS.map((c,i)=>`<button class="sw" aria-pressed="${i===0}" aria-label="${c[0]}" title="${c[0]}" style="background:linear-gradient(135deg,${c[1]} 0 50%,${c[2]} 50% 100%)"></button>`).join('');
+cols.innerHTML=COLS.map((c,i)=>`<button class="sw" aria-pressed="${i===0}" aria-label="${c[0]}" title="${c[0]}" style="background:${c[2]}"></button>`).join('');
 [...cols.children].forEach((b,i)=>b.addEventListener('click',()=>{[...cols.children].forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');
-  cardMat.color.copy(lin(COLS[i][1]));baseMat.color.copy(lin(COLS[i][2]));}));
+  cardMat.color.copy(lin(COLS[i][1]));baseMat.color.copy(lin(COLS[i][1]));}));
 // нажатие кнопок на ручке: клик без протяжки
 const ndc=new THREE.Vector2();let down=null,hover=null;
 // ближайшая к пальцу кнопка на экране (на телефоне зона касания шире), если её не закрывает обшивка или ручка
@@ -382,6 +434,7 @@ const loop=()=>{const dt=Math.min(clock.getDelta(),0.05),tm=clock.elapsedTime;  
     const k=(0.85+0.15*Math.sin(tm*2.4))*(b===hover?1.45:1)+b.flash*1.6;
     b.topMat.emissiveIntensity=1.35*k;b.ringMat.color.copy(GLOW).multiplyScalar(1.8*k);b.wallMat.color.copy(GLOW).multiplyScalar(0.6*k);b.halo.material.opacity=0.24+0.16*k;
     b.cap.position.y=b.cap0-1.6*Math.sin(Math.min(1,b.flash*1.4)*Math.PI);}
+  if(woodMesh){woodMesh.updateMatrixWorld();woodMesh.worldToLocal(woodU.uCam.value.copy(cam.position));}
   ctr.update();renderer.render(scene,cam);requestAnimationFrame(loop);};
 loop();
 }
