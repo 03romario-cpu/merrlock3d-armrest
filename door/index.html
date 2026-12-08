@@ -41,7 +41,6 @@ html,body{margin:0;height:100%;background:var(--stage);color:var(--ink);overflow
   <div class="grp">
     <button class="ic" id="bScan" aria-pressed="true" aria-label="Дверь машины" title="Дверь машины"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></button>
     <button class="ic" id="bGhost" aria-pressed="false" aria-label="Прозрачная дверь" title="Прозрачная дверь"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2.5"/></svg></button>
-    <button class="ic" id="bGlass" aria-pressed="true" aria-label="Тонированное стекло" title="Тонированное стекло"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 15l7-7M11 17l6-6"/></svg></button>
     <button class="ic" id="bLift" aria-pressed="false" aria-label="Разобрать" title="Разобрать"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg></button>
     <button class="ic" id="bReset" aria-label="Сбросить вид" title="Сбросить вид"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
   </div>
@@ -115,7 +114,7 @@ const bumpTex=mkTex(fiber,false);
 const mapTex=(()=>{const S=512,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,S,S);
   for(let i=0;i<70;i++){const cx=Math.random()*S,cy=Math.random()*S,r=30+Math.random()*90,d=Math.random()<0.5;for(const ox of[-S,0,S])for(const oy of[-S,0,S]){const g=x.createRadialGradient(cx+ox,cy+oy,0,cx+ox,cy+oy,r);g.addColorStop(0,d?'rgba(0,0,0,.022)':'rgba(255,255,255,.022)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(cx+ox-r,cy+oy-r,r*2,r*2);}}
   x.globalAlpha=0.28;x.drawImage(fiber,0,0);return mkTex(c,true);})();
-const suede=(hex,po)=>{const m=new THREE.MeshPhysicalMaterial({color:lin(hex),map:mapTex,bumpMap:bumpTex,bumpScale:0.8,roughness:0.96,metalness:0,envMapIntensity:0.32,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:po,polygonOffsetUnits:po});
+const suede=(hex,po)=>{const m=new THREE.MeshPhysicalMaterial({color:lin(hex),map:mapTex,bumpMap:bumpTex,bumpScale:0.6,roughness:0.96,metalness:0,envMapIntensity:0.32,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:po,polygonOffsetUnits:po});
   m.sheen=lin('#fff1dc').multiplyScalar(0.45);return m;};
 const cardMat=suede(COLS[0][1],-1),baseMat=suede(COLS[0][2],-3);
 // вставка — внутренняя закладная под основой подлокотника, видна только при разборе
@@ -135,19 +134,24 @@ const decodeBin=b=>{const dv=new DataView(b.buffer);const nv=dv.getUint32(0,true
   let off=32+nv*6;off+=(4-off%4)%4;const idx=new Uint32Array(b.buffer,off,nt*3);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();return g;};
 
-const door=new THREE.Group();scene.add(door); // в координатах двери: Y вверх, +Z в салон
+// дверь на петлях: ось вертикальная, на краю со стороны петель (−X)
+const HINGE=[-335,-150],DOOR_ANG=1.2,DROP=505;
+const pivot=new THREE.Group();pivot.position.set(HINGE[0],0,HINGE[1]);scene.add(pivot);
+const door=new THREE.Group();door.position.set(-HINGE[0],0,-HINGE[1]);pivot.add(door); // координаты двери: Y вверх, +Z в салон
 
-// стекло: поверхность по кромкам проёма, чуть наружу; улица видна только сквозь стекло (stencil)
+// стекло: поверхность по кромкам проёма, чуть наружу. Проём (маска) стоит на месте, стекло ездит вниз по своей кривизне
 const fz=(x,y)=>-139.673+0.06785*y+0.0002459*y*y-0.00922*x-9;
-const glassGeo=(()=>{const x0=-192,x1=386,y0=168,y1=694,r=48,s=new THREE.Shape();
+const glassShape=(()=>{const x0=-192,x1=386,y0=168,y1=694,r=48,s=new THREE.Shape();
   s.moveTo(x0+r,y0);s.lineTo(x1-r,y0);s.quadraticCurveTo(x1,y0,x1,y0+r);s.lineTo(x1,y1-r);s.quadraticCurveTo(x1,y1,x1-r,y1);
-  s.lineTo(x0+r,y1);s.quadraticCurveTo(x0,y1,x0,y1-r);s.lineTo(x0,y0+r);s.quadraticCurveTo(x0,y0,x0+r,y0);
-  const g=new THREE.ExtrudeGeometry(s,{depth:4,bevelEnabled:false,curveSegments:10});const p=g.attributes.position;
-  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setZ(i,fz(x,y)-p.getZ(i));}
-  g.computeVertexNormals();return g;})();
-const glassMask=new THREE.Mesh(glassGeo,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,transparent:true,
+  s.lineTo(x0+r,y1);s.quadraticCurveTo(x0,y1,x0,y1-r);s.lineTo(x0,y0+r);s.quadraticCurveTo(x0,y0,x0+r,y0);return s;})();
+const mkGlass=()=>{const g=new THREE.ExtrudeGeometry(glassShape,{depth:4,bevelEnabled:false,curveSegments:10});g.userData.base=new Float32Array(g.attributes.position.array);return g;};
+const bendGlass=(g,drop)=>{const p=g.attributes.position,b=g.userData.base;
+  for(let i=0;i<p.count;i++){const x=b[i*3],y=b[i*3+1]-drop;p.setXYZ(i,x,y,fz(x,y)-b[i*3+2]);}
+  p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();};
+const maskGeo=mkGlass();bendGlass(maskGeo,0);const paneGeo=mkGlass();bendGlass(paneGeo,0);
+const glassMask=new THREE.Mesh(maskGeo,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,transparent:true,
   stencilWrite:true,stencilRef:1,stencilFunc:THREE.AlwaysStencilFunc,stencilZPass:THREE.ReplaceStencilOp}));
-glassMask.renderOrder=10;
+glassMask.renderOrder=10;door.add(glassMask);
 const street=(()=>{const W=1024,H=768,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const hz=H*0.52;
   const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#6f93b4');g.addColorStop(0.45,'#cfdbe4');g.addColorStop(0.52,'#e9edee');g.addColorStop(0.53,'#7c8379');g.addColorStop(0.7,'#5d625d');g.addColorStop(1,'#353836');x.fillStyle=g;x.fillRect(0,0,W,H);
   const blob=(cx,cy,rr,col)=>{const rg=x.createRadialGradient(cx,cy,0,cx,cy,rr);rg.addColorStop(0,col);rg.addColorStop(1,col.replace(/[\d.]+\)$/,'0)'));x.fillStyle=rg;x.fillRect(cx-rr,cy-rr,rr*2,rr*2);};
@@ -157,21 +161,124 @@ const street=(()=>{const W=1024,H=768,c=document.createElement('canvas');c.width
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;})();
 const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(3600,2700),new THREE.MeshBasicMaterial({map:street,depthWrite:false,transparent:true,toneMapped:false,
   stencilWrite:true,stencilRef:1,stencilFunc:THREE.EqualStencilFunc,stencilFail:THREE.KeepStencilOp,stencilZFail:THREE.KeepStencilOp,stencilZPass:THREE.KeepStencilOp}));
-backdrop.position.set(100,520,-1300);backdrop.renderOrder=11;
+backdrop.position.set(600,280,-1300);backdrop.renderOrder=11;scene.add(backdrop); // улица стоит на месте, дверь двигается
 // тонировка (затемняет улицу) + отдельный слой отражений поверх
-const glass=new THREE.Mesh(glassGeo,new THREE.MeshBasicMaterial({color:lin('#0a0f12'),transparent:true,opacity:0.7,depthWrite:false,side:THREE.DoubleSide}));glass.renderOrder=12;
-const refl=new THREE.Mesh(glassGeo,new THREE.MeshStandardMaterial({color:0xffffff,metalness:1,roughness:0.05,envMapIntensity:0.32,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));refl.renderOrder=13;
-const glassGrp=new THREE.Group();glassGrp.add(glassMask,backdrop,glass,refl);door.add(glassGrp);
+const glass=new THREE.Mesh(paneGeo,new THREE.MeshBasicMaterial({color:lin('#0a0f12'),transparent:true,opacity:0.62,depthWrite:false,side:THREE.DoubleSide}));glass.renderOrder=12;
+const refl=new THREE.Mesh(paneGeo,new THREE.MeshStandardMaterial({color:0xffffff,metalness:1,roughness:0.05,envMapIntensity:0.16,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));refl.renderOrder=13;
+door.add(glass,refl);
 
-let scanMesh=null,partGroup=null,home=null,liftT=0,liftC=0;
+// ---------- общие заготовки для кнопок и динамика ----------
+const V2=THREE.Vector2,UP=new THREE.Vector3(0,1,0);
+const GLOW=lin('#a6dcff');
+const canvasTex=(S,draw,srgb)=>{const c=document.createElement('canvas');c.width=c.height=S;draw(c.getContext('2d'),S);return mkTex(c,srgb);};
+const haloTex=canvasTex(128,(x,S)=>{const g=x.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(0.25,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,S,S);},true);
+const winIcon=(x,S,dir)=>{x.lineWidth=S*0.075;x.lineCap=x.lineJoin='round';x.strokeStyle='#fff';
+  x.beginPath();x.moveTo(S*.22,S*.74);x.lineTo(S*.22,S*.36);x.quadraticCurveTo(S*.22,S*.22,S*.38,S*.22);x.lineTo(S*.78,S*.22);x.lineTo(S*.78,S*.74);x.stroke(); // окно
+  const t=S*.36,bt=S*.80,tip=dir<0?bt:t,tail=dir<0?t:bt,w=S*.13*(dir<0?-1:1);
+  x.beginPath();x.moveTo(S*.5,tail);x.lineTo(S*.5,tip);x.moveTo(S*.5-S*.13,tip+w);x.lineTo(S*.5,tip);x.lineTo(S*.5+S*.13,tip+w);x.stroke();};
+const ICONS={
+  up:(x,S)=>winIcon(x,S,1),                 // поднять стекло
+  down:(x,S)=>winIcon(x,S,-1),              // опустить стекло
+  door:(x,S)=>{x.lineWidth=S*0.075;x.lineCap=x.lineJoin='round';x.strokeStyle='#fff';
+    x.beginPath();x.moveTo(S*.30,S*.20);x.lineTo(S*.30,S*.80);x.lineTo(S*.72,S*.80);x.lineTo(S*.72,S*.20);x.closePath();x.stroke(); // проём
+    x.fillStyle='#fff';x.beginPath();x.moveTo(S*.30,S*.20);x.lineTo(S*.56,S*.30);x.lineTo(S*.56,S*.88);x.lineTo(S*.30,S*.80);x.closePath();x.globalAlpha=.85;x.fill();x.globalAlpha=1; // створка
+    x.fillStyle='#000';x.beginPath();x.arc(S*.50,S*.56,S*.04,0,7);x.fill();}
+};
+const iconTex=k=>canvasTex(256,(x,S)=>{x.fillStyle='#000';x.fillRect(0,0,S,S);ICONS[k](x,S);},true);
+const metal=(hex,r,m)=>new THREE.MeshStandardMaterial({color:lin(hex),roughness:r,metalness:m,envMapIntensity:1,side:THREE.DoubleSide});
+const btnMetal=metal('#8d8f94',0.22,0.95),capSide=metal('#0f1012',0.3,0.2),capBottom=capSide;
+const raycaster=new THREE.Raycaster();
+const castOn=(mesh,o,d)=>{mesh.updateMatrixWorld(true);raycaster.set(o,d);const h=raycaster.intersectObject(mesh,false)[0];if(!h)return null;
+  const n=h.face.normal.clone();if(n.dot(d)>0)n.negate();return {p:h.point,n};};
+
+// ---------- кнопки в отверстиях на ручке ----------
+// три отверстия Ø16,3 сверху ручки: стекло вверх, стекло вниз, дверь
+const HOLES=[['up',325.8,-13.4],['down',325.8,10.6],['door',349.7,-1.4]],HOLE_R=8.15;
+const btns=[];
+const mkButton=(kind,depth)=>{const g=new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.LatheGeometry([new V2(HOLE_R,-0.6),new V2(HOLE_R,0.5),new V2(HOLE_R+0.5,0.9),new V2(HOLE_R+1.3,0.9),new V2(HOLE_R+1.7,0.4),new V2(HOLE_R+1.7,-0.3)],48),btnMetal)); // хромированный ободок отверстия
+  const ringMat=new THREE.MeshBasicMaterial({color:GLOW.clone(),toneMapped:false,side:THREE.DoubleSide});
+  const ring=new THREE.Mesh(new THREE.RingGeometry(6.9,HOLE_R,48),ringMat);ring.rotation.x=-Math.PI/2;ring.position.y=-2.2;g.add(ring); // светящийся зазор
+  const wallMat=new THREE.MeshBasicMaterial({color:GLOW.clone().multiplyScalar(0.35),toneMapped:false,side:THREE.BackSide,transparent:true,opacity:0.9});
+  const wall=new THREE.Mesh(new THREE.CylinderGeometry(HOLE_R-0.05,HOLE_R-0.05,2.4,48,1,true),wallMat);wall.position.y=-1.1;g.add(wall); // подсвеченная стенка
+  const topMat=new THREE.MeshStandardMaterial({color:lin('#0c0d0f'),roughness:0.22,metalness:0.1,emissive:GLOW.clone(),emissiveMap:iconTex(kind),emissiveIntensity:1});
+  const capH=Math.min(depth-1,10);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(6.85,6.85,capH,48),[capSide,topMat,capBottom]);cap.rotation.y=Math.PI/2;
+  const cap0=-0.7-capH/2;cap.position.y=cap0;g.add(cap);
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex,color:GLOW.clone(),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0.3}));
+  halo.scale.set(40,40,1);halo.position.y=1.5;g.add(halo);
+  const b={g,cap,cap0,topMat,ringMat,wallMat,halo,act:kind,flash:0};btns.push(b);return g;};
+const addButtons=baseGroup=>{
+  // берём только треугольники вокруг ручки, чтобы лучи считались быстро
+  const src=baseGroup.children[0].geometry,P=src.attributes.position,I=src.index.array,keep=[];
+  for(let t=0;t<I.length;t+=3){const k=I[t];const x=P.getX(k),z=P.getZ(k);if(x>300&&x<380&&z>-40&&z<40)keep.push(I[t],I[t+1],I[t+2]);}
+  const sub=new THREE.BufferGeometry();sub.setAttribute('position',P);sub.setIndex(keep);
+  const probe=new THREE.Mesh(sub,new THREE.MeshBasicMaterial());probe.updateMatrixWorld(true);
+  const dn=new THREE.Vector3(0,-1,0),o=new THREE.Vector3();
+  for(const [kind,cx,cz] of HOLES){
+    // высота ободка — по кольцу вокруг отверстия
+    const rim=[];for(let k=0;k<12;k++){const a=k/12*Math.PI*2;const h=castOn(probe,o.set(cx+11*Math.cos(a),400,cz+11*Math.sin(a)),dn);if(h)rim.push(h.p.y);}
+    if(!rim.length)continue;rim.sort((p,q)=>p-q);const rimY=rim[rim.length>>1];
+    // центр отверстия — среднее точек, где луч проваливается вглубь (учитывает защитное искажение сетки)
+    let sx=0,sz=0,n=0,bot=rimY;
+    for(let dx=-10;dx<=10;dx+=1.5)for(let dz=-10;dz<=10;dz+=1.5){if(dx*dx+dz*dz>100)continue;
+      const h=castOn(probe,o.set(cx+dx,400,cz+dz),dn);if(h&&h.p.y<rimY-6){sx+=cx+dx;sz+=cz+dz;n++;bot=Math.min(bot,h.p.y);}}
+    const c=n?new THREE.Vector3(sx/n,rimY,sz/n):new THREE.Vector3(cx,rimY,cz);
+    const g=mkButton(kind,rimY-bot);g.position.copy(baseGroup.worldToLocal(c));baseGroup.add(g);}
+  sub.dispose();};
+
+// ---------- динамик за акустической сеткой в несколько слоёв ----------
+const SPK={x:100,y:-258,r:96};
+const perfTex=canvasTex(256,(x,S)=>{x.fillStyle='#fff';x.fillRect(0,0,S,S);x.fillStyle='#000';const n=8,p=S/n,rr=p*0.34;
+  for(let j=0;j<n;j++)for(let i=0;i<=n;i++){const cx=i*p+(j%2?p/2:0),cy=j*p+p/2;for(const ox of[-S,0,S]){x.beginPath();x.arc(cx+ox,cy,rr,0,7);x.fill();}}},false);
+perfTex.repeat.set(5.2,5.2);
+const meshTex=canvasTex(64,(x,S)=>{x.fillStyle='#000';x.fillRect(0,0,S,S);x.fillStyle='#fff';x.fillRect(0,0,S,S*0.22);x.fillRect(0,0,S*0.22,S);},false);
+meshTex.repeat.set(36,36);
+const clothTex=canvasTex(128,(x,S)=>{x.fillStyle='#808080';x.fillRect(0,0,S,S);for(let j=0;j<S;j+=4)for(let i=0;i<S;i+=4){x.fillStyle=((i+j)/4)%2?'#9a9a9a':'#666';x.fillRect(i,j,4,2);x.fillStyle=((i+j)/4)%2?'#666':'#9a9a9a';x.fillRect(i,j+2,4,2);}},false);
+clothTex.repeat.set(18,18);
+const grilleMat=new THREE.MeshStandardMaterial({color:lin('#4a4b4f'),roughness:0.36,metalness:0.8,alphaMap:perfTex,alphaTest:0.5,side:THREE.DoubleSide,envMapIntensity:1});
+const clothMat=new THREE.MeshStandardMaterial({color:lin('#141416'),roughness:1,metalness:0,bumpMap:clothTex,bumpScale:0.4,side:THREE.DoubleSide});
+const innerMat=new THREE.MeshStandardMaterial({color:lin('#2c2d30'),roughness:0.5,metalness:0.7,alphaMap:meshTex,alphaTest:0.5,side:THREE.DoubleSide});
+const trimMat=metal('#5c5d61',0.28,0.85);
+const disc=(r,mat,y)=>{const m=new THREE.Mesh(new THREE.CircleGeometry(r,96),mat);m.rotation.x=-Math.PI/2;m.position.y=y;return m;};
+const spkLayers=[]; // [{group, mv}]
+const addSpeaker=cardMesh=>{
+  // плоскость отверстия по ободу на обшивке
+  const pts=[],ns=new THREE.Vector3();
+  for(let k=0;k<16;k++){const a=k/16*Math.PI*2;const h=castOn(cardMesh,new THREE.Vector3(SPK.x+106*Math.cos(a),SPK.y+106*Math.sin(a),400),new THREE.Vector3(0,0,-1));if(h){pts.push(h.p);ns.add(h.n);}}
+  if(!pts.length)return;
+  const c=pts.reduce((a,p)=>a.add(p),new THREE.Vector3()).multiplyScalar(1/pts.length);c.x=SPK.x;c.y=SPK.y;ns.normalize();
+  const frame=(o)=>{const f=new THREE.Group();f.position.copy(c);f.quaternion.setFromUnitVectors(UP,ns);if(o)f.add(o);return f;};
+  const layer=(objs,mv)=>{const lg=new THREE.Group(),f=frame();objs.forEach(o=>f.add(o));lg.add(f);lg.userData.mv=mv;partGroup.add(lg);spkLayers.push(lg);};
+  // окантовка + перфорированная решётка (лицевой слой)
+  const trim=new THREE.Mesh(new THREE.LatheGeometry([new V2(90,-6),new V2(90,1.4),new V2(91.5,2.6),new V2(104,2.6),new V2(106.5,1.2),new V2(107,-0.6)],96),trimMat);
+  layer([trim,disc(91.5,grilleMat,-1.2)],[0,0,390]);
+  layer([disc(94,clothMat,-5)],[0,0,320]);        // акустическая ткань: сквозь неё динамик не виден
+  layer([disc(94,innerMat,-9)],[0,0,255]);        // внутренняя сетка
+  // сам динамик крепится к двери и остаётся на ней
+  const spk=new THREE.Group();
+  const cone=metal('#1d1e20',0.75,0.1),rub=metal('#0c0c0d',0.9,0),frm=metal('#303135',0.45,0.6);
+  spk.add(new THREE.Mesh(new THREE.LatheGeometry([new V2(76,-16),new V2(86,-16),new V2(86,-13),new V2(76,-13)],64),frm));
+  const sur=new THREE.Mesh(new THREE.TorusGeometry(72,4.5,12,64),rub);sur.rotation.x=Math.PI/2;sur.position.y=-15;spk.add(sur);
+  spk.add(new THREE.Mesh(new THREE.LatheGeometry([new V2(68,-15),new V2(50,-24),new V2(30,-34),new V2(22,-38)],64),cone));
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(24,32,12,0,Math.PI*2,0,0.75),rub);dome.position.y=-52;spk.add(dome);
+  const mag=new THREE.Mesh(new THREE.CylinderGeometry(42,42,20,48),frm);mag.position.y=-62;spk.add(mag);
+  door.add(frame(spk));
+};
+
+// ---------- загрузка ----------
+let scanMesh=null,partGroup=null,home=null,liftT=0,liftC=0,winT=0,winC=0,doorT=0,doorC=0;
+const ease=t=>t*t*(3-2*t);
 const fit=()=>{
+  const lc=liftC,dr=pivot.rotation.y;liftC=0;place();pivot.rotation.y=0;pivot.updateMatrixWorld(true);
   const box=new THREE.Box3();if(partGroup)box.expandByObject(partGroup);else if(scanMesh)box.expandByObject(scanMesh);
+  liftC=lc;place();pivot.rotation.y=dr;
   const c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3());
   const t=Math.tan(THREE.MathUtils.degToRad(cam.fov/2));
   const d=Math.max(sz.y/2/t,sz.x/2/(t*cam.aspect))*1.22+sz.z;
-  const dir=new THREE.Vector3(-0.42,0.14,1).normalize();
+  const dir=new THREE.Vector3(-0.42,0.3,1).normalize();
   home={pos:c.clone().addScaledVector(dir,d),tgt:c.clone().add(new THREE.Vector3(0,-sz.y*0.03,0))};
-  const s=sz.length();ctr.minDistance=s*0.08;ctr.maxDistance=s*6;
+  const s=sz.length();ctr.minDistance=s*0.05;ctr.maxDistance=s*6;
 };
 const resetView=()=>{if(!home)return;cam.position.copy(home.pos);ctr.target.copy(home.tgt);ctr.update();};
 const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(home&&!moved){fit();resetView();}};
@@ -182,28 +289,57 @@ const scanP=getBytes('scan.bin',(g,t)=>{pr.scan=g/t;showP();}).then(b=>{
   scanMesh=new THREE.Mesh(decodeBin(b),scanMat);door.add(scanMesh);
   if(!partGroup){fit();resetView();}
 });
-// разбор: обшивка отходит от двери, вставка — от обшивки, основа подлокотника снимается с вставки
+// разбор: обшивка отходит от двери, вставка — от обшивки, основа подлокотника снимается с вставки; слои сетки расходятся
 const PARTS=[{f:'card.bin',m:cardMat,mv:[0,0,170]},{f:'insert.bin',m:insMat,mv:[0,0,290]},{f:'base.bin',m:baseMat,mv:[0,0,430]}];
 const stpGot=PARTS.map(()=>0),stpTot=PARTS.map(()=>1);
 const partP=Promise.all(PARTS.map((p,i)=>getBytes(p.f,(g,t)=>{stpGot[i]=g;stpTot[i]=t;pr.stp=stpGot.reduce((a,b)=>a+b,0)/stpTot.reduce((a,b)=>a+b,0);showP();}))).then(bufs=>{
   partGroup=new THREE.Group();
   bufs.forEach((buf,i)=>{const geo=decodeBin(buf);boxUV(geo,150);const g=new THREE.Group();g.add(new THREE.Mesh(geo,PARTS[i].m));g.userData.mv=PARTS[i].mv;partGroup.add(g);});
-  door.add(partGroup);fit();resetView();
+  door.add(partGroup);door.updateMatrixWorld(true);
+  addButtons(partGroup.children[2]);addSpeaker(partGroup.children[0].children[0]);
+  fit();resetView();
 });
 Promise.all([scanP,partP]).then(()=>{prog.style.width='100%';setTimeout(()=>prog.remove(),400);spin.remove();}).catch(fail);
 
+// ---------- управление ----------
 const tog=(id,fn)=>{const b=document.getElementById(id);b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));fn(on);});};
 tog('bScan',on=>{if(scanMesh)scanMesh.visible=on;});
 tog('bGhost',on=>{scanMat.transparent=on;scanMat.opacity=on?0.28:1;scanMat.depthWrite=!on;scanMat.needsUpdate=true;});
-tog('bGlass',on=>{glassGrp.visible=on;});
 tog('bLift',on=>{liftT=on?1:0;});
-document.getElementById('bReset').addEventListener('click',()=>{moved=false;const lc=liftC;liftC=0;place();fit();liftC=lc;place();resetView();});
+document.getElementById('bReset').addEventListener('click',()=>{moved=false;fit();resetView();});
 const cols=document.getElementById('cols');
 cols.innerHTML=COLS.map((c,i)=>`<button class="sw" aria-pressed="${i===0}" aria-label="${c[0]}" title="${c[0]}" style="background:linear-gradient(135deg,${c[1]} 0 50%,${c[2]} 50% 100%)"></button>`).join('');
 [...cols.children].forEach((b,i)=>b.addEventListener('click',()=>{[...cols.children].forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');
   cardMat.color.copy(lin(COLS[i][1]));baseMat.color.copy(lin(COLS[i][2]));}));
+// нажатие кнопок на ручке: клик без протяжки
+const ndc=new THREE.Vector2();let down=null,hover=null;
+// ближайшая к пальцу кнопка на экране (на телефоне зона касания шире), если её не закрывает обшивка или ручка
+const bw=new THREE.Vector3(),bp=new THREE.Vector3(),bdir=new THREE.Vector3();
+const pick=e=>{if(!btns.length||!partGroup)return null;const r=renderer.domElement.getBoundingClientRect();
+  const px=e.clientX-r.left,py=e.clientY-r.top,lim=e.pointerType==='mouse'?16:30;let best=null,bd=lim;
+  for(const b of btns){b.g.getWorldPosition(bw);bp.copy(bw).project(cam);if(bp.z>1)continue;
+    const d=Math.hypot((bp.x+1)/2*r.width-px,(1-bp.y)/2*r.height-py);if(d>=bd)continue;
+    const dist=cam.position.distanceTo(bw);raycaster.set(cam.position,bdir.subVectors(bw,cam.position).normalize());raycaster.far=dist-4;
+    const occ=raycaster.intersectObjects([partGroup.children[0].children[0],partGroup.children[2].children[0]],false).length>0;raycaster.far=Infinity;
+    if(!occ){bd=d;best=b;}}
+  return best;};
+const press=b=>{b.flash=1;if(b.act==='up')winT=0;else if(b.act==='down')winT=1;else doorT=doorT?0:1;};
+renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()};});
+window.addEventListener('pointerup',e=>{if(!down)return;const d=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;
+  if(d<8&&dt<700){const b=pick(e);if(b)press(b);}});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons)return;hover=pick(e);renderer.domElement.style.cursor=hover?'pointer':'';});
 const place=()=>{if(partGroup)for(const g of partGroup.children){const m=g.userData.mv;g.position.set(m[0]*liftC,m[1]*liftC,m[2]*liftC);}};
-const loop=()=>{liftC+=(liftT-liftC)*0.08;place();ctr.update();renderer.render(scene,cam);requestAnimationFrame(loop);};
+const step=(c,t,v)=>c+Math.max(-v,Math.min(v,t-c));
+const clock=new THREE.Clock();
+const loop=()=>{const dt=Math.min(clock.getDelta(),0.05),tm=clock.elapsedTime;   // анимации по времени, а не по кадрам
+  liftC+=(liftT-liftC)*(1-Math.exp(-dt*5));place();
+  const w=step(winC,winT,dt*0.55);if(w!==winC){winC=w;bendGlass(paneGeo,DROP*ease(winC));}
+  doorC=step(doorC,doorT,dt*0.6);pivot.rotation.y=DOOR_ANG*ease(doorC);
+  for(const b of btns){b.flash=Math.max(0,b.flash-dt*1.8);
+    const k=(0.85+0.15*Math.sin(tm*2.4))*(b===hover?1.45:1)+b.flash*1.6;
+    b.topMat.emissiveIntensity=1.35*k;b.ringMat.color.copy(GLOW).multiplyScalar(1.8*k);b.wallMat.color.copy(GLOW).multiplyScalar(0.6*k);b.halo.material.opacity=0.24+0.16*k;
+    b.cap.position.y=b.cap0-1.6*Math.sin(Math.min(1,b.flash*1.4)*Math.PI);}
+  ctr.update();renderer.render(scene,cam);requestAnimationFrame(loop);};
 loop();
 }
 }
