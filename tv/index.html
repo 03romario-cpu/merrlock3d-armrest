@@ -6,14 +6,14 @@
 <title>Телевизор в перегородке Merrlock3D</title>
 <style>
 /* VOICE: без слов, говорит сама деталь
-   IDEA: перегородка фургона в алькантаре, в проёме включённый телевизор в накладке
-   PICTURE: стена фургона по скану, рамка-накладка вокруг ТВ, экран светится и подсвечивает ткань
+   IDEA: салон фургона в полумраке: включаешь ленту, крутишь яркость и тепло, ТВ уезжает вниз и открывает дневной свет
+   PICTURE: стена фургона по скану, рамка-накладка вокруг ТВ, лента по верхней кромке, свет ложится на ткань
    COLOUR and TYPE: графитовый фон, бежевая алькантара, накладка на выбор, красный для фокуса
    LAYOUT: вьюер на весь экран, внизу панель из иконок и образцов */
 :root{color-scheme:dark;--stage:#1b1c1f;--bar:rgba(20,21,24,.82);--line:rgba(255,255,255,.14);--ink:#eceae6;--red:#e2382b}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--stage);color:var(--ink);overflow:hidden}
-#stage{position:fixed;inset:0;background:radial-gradient(120% 90% at 50% 40%,#2a2b2f 0%,#1b1c1f 60%,#141518 100%)}
+#stage{position:fixed;inset:0;background:radial-gradient(120% 90% at 50% 40%,#17181b 0%,#0f1012 60%,#0a0a0c 100%)}
 #stage canvas{display:block;width:100%;height:100%}
 #prog{position:fixed;left:0;top:0;height:3px;width:0;background:var(--red);transition:width .2s}
 #spin{position:fixed;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink);animation:r 1s linear infinite}
@@ -28,6 +28,18 @@ html,body{margin:0;height:100%;background:var(--stage);color:var(--ink);overflow
 .sw{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
 .sw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--stage) inset}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.rng{display:flex;align-items:center;gap:6px;transition:opacity .3s}
+.rng svg{width:18px;height:18px;flex:none;opacity:.85}
+.rng input{-webkit-appearance:none;appearance:none;width:116px;height:32px;margin:0;background:transparent;cursor:pointer}
+.rng input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--trk)}
+.rng input::-moz-range-track{height:6px;border-radius:3px;background:var(--trk)}
+.rng input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--ink);border:2px solid #17181b}
+.rng input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:2px solid #17181b}
+#bri{--trk:linear-gradient(90deg,#3a3b3f,#f3efe6)}
+#kel{--trk:linear-gradient(90deg,#ffb15e,#fff1dc 45%,#cfe0ff)}
+.lamp-off .rng{opacity:.45}
+.hint{animation:hint 1.5s ease-in-out 4}
+@keyframes hint{50%{box-shadow:0 0 0 6px rgba(255,214,150,.35);border-color:#ffd696}}
 @media(max-width:600px){.sep{display:none}.sw{width:30px;height:30px}.ic{width:42px;height:42px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -37,16 +49,19 @@ html,body{margin:0;height:100%;background:var(--stage);color:var(--ink);overflow
 <div id="prog"></div>
 <div id="spin" aria-label="Загрузка"></div>
 <div id="err">3D-модель не загрузилась. Обновите страницу.</div>
-<div class="bar">
+<div class="bar lamp-off">
   <div class="grp">
-    <button class="ic" id="bTv" aria-pressed="true" aria-label="Телевизор вкл/выкл" title="Телевизор вкл/выкл"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></button>
-    <button class="ic" id="bScan" aria-pressed="true" aria-label="Стена фургона" title="Стена фургона"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></button>
+    <button class="ic hint" id="bLamp" aria-pressed="false" aria-label="Подсветка салона вкл/выкл" title="Подсветка салона"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1V16h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></svg></button>
+    <button class="ic" id="bTv" aria-pressed="false" aria-label="Телевизор вкл/выкл" title="Телевизор вкл/выкл"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></button>
+    <button class="ic" id="bDrop" aria-pressed="false" aria-label="Опустить телевизор" title="Опустить / поднять телевизор"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3" width="17" height="10.5" rx="1.5"/><path d="M12 16v5.5M9 18.8l3 3 3-3"/></svg></button>
     <button class="ic" id="bGhost" aria-pressed="false" aria-label="Прозрачная стена" title="Прозрачная стена"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2.5"/></svg></button>
-    <button class="ic" id="bLift" aria-pressed="false" aria-label="Снять накладку" title="Снять накладку"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg></button>
     <button class="ic" id="bReset" aria-label="Сбросить вид" title="Сбросить вид"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
   </div>
   <span class="sep"></span>
-  <div class="grp" id="cols" role="group" aria-label="Цвет алькантары"></div>
+  <div class="grp" role="group" aria-label="Светодиодная лента">
+    <label class="rng" title="Яркость ленты"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><input id="bri" type="range" min="5" max="100" value="70" aria-label="Яркость ленты"></label>
+    <label class="rng" title="Тёплый ↔ холодный свет"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg><input id="kel" type="range" min="2700" max="6500" step="50" value="3500" aria-label="Цветовая температура: тёплый или холодный свет"></label>
+  </div>
   <span class="sep"></span>
   <div class="grp" id="trims" role="group" aria-label="Цвет накладки"></div>
 </div>
@@ -56,9 +71,8 @@ html,body{margin:0;height:100%;background:var(--stage);color:var(--ink);overflow
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lights/RectAreaLightUniformsLib.js"></script>
 <script>
 {
-// цвета экокожи на микрофибре: [название, цвет в сцене с поправкой на свет, цвет образца для кружка]
-// N-34 снят с фото образца Car-atelie, баланс белого — по наклейке
-const COLS=[['Car-atelie N-34','#c0a68f','#d0bba8'],['сливочный','#cfbca3','#e0d3c0'],['светлый грей','#b1a697','#c0bbb0'],['серый','#a69e93','#b4b2ac'],['карамель','#aa8b6c','#b89c80']];
+// салон в бежевой алькантаре Car-atelie N-34 (цвет в сцене с поправкой на свет), цвет не меняется
+const N34='#c0a68f';
 const prog=document.getElementById('prog'),spin=document.getElementById('spin');
 const fail=e=>{console.error(e);spin.remove();document.getElementById('err').style.display='grid';};
 async function getBytes(url,onp){
@@ -92,7 +106,7 @@ const ctr=new THREE.OrbitControls(cam,renderer.domElement);ctr.enableDamping=tru
   panel(70,5,0x5a5c60,0,14,49,Math.PI);               // узкая полоса спереди: мягкий блик на лаке накладки, без хрома
   const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(env,0.03).texture;pm.dispose();
 }
-scene.add(new THREE.HemisphereLight(0xfff6ea,0x2e3034,0.18));
+const hemi=new THREE.HemisphereLight(0xfff6ea,0x2e3034,0.18);scene.add(hemi);
 // свет привязан к камере вместе с целью: ключевой всегда сверху-слева, а не из объектива, иначе ровный лак бликует целиком
 const key=new THREE.DirectionalLight(0xfff1dc,1.6);key.position.set(-0.9,1.1,0.8);cam.add(key);key.target.position.set(0,0,-1);cam.add(key.target);
 const fill=new THREE.DirectionalLight(0xe6ecf5,0.3);fill.position.set(1,-0.2,0.6);cam.add(fill);fill.target.position.set(0,0,-1);cam.add(fill.target);
@@ -146,7 +160,7 @@ const creaseNormals=(g0,deg)=>{const g=g0.toNonIndexed(),p=g.attributes.position
   g.setAttribute('normal',new THREE.BufferAttribute(out,3));return g;};
 
 // ---------- материалы ----------
-const wallMat=suede(COLS[0][1],0);wallMat.bumpScale=0.45;
+const wallMat=suede(N34,0);wallMat.bumpScale=0.45;
 const TRIMS=[
   {name:'рояльный чёрный',sw:'radial-gradient(circle at 35% 30%,#5a5a5e,#0b0b0c 45%)',mk:()=>new THREE.MeshPhysicalMaterial({color:lin('#0a0a0b'),roughness:0.2,metalness:0,clearcoat:1,clearcoatRoughness:0.06,envMapIntensity:0.5})},
   {name:'графит',sw:'#45474c',mk:()=>new THREE.MeshPhysicalMaterial({color:lin('#3d3f44'),roughness:0.48,metalness:0.25,envMapIntensity:0.9})},
@@ -192,26 +206,72 @@ const screenColor=()=>{tx.drawImage(scr,0,0,4,4);const d=tx.getImageData(0,0,4,4
 
 // ---------- сцена ----------
 const room=new THREE.Group();scene.add(room); // координаты скана: X вправо, Y вверх, +Z в салон
-let wall=null,frameGroup=null,tv=null,tvLight=null,home=null,liftT=0,liftC=0,tvOn=true,scrMat=null,curTrim=0;
-const buildTV=fb=>{ // телевизор по проёму рамки
-  const c=fb.getCenter(new THREE.Vector3());
+if(THREE.RectAreaLightUniformsLib)THREE.RectAreaLightUniformsLib.init();
+renderer.localClippingEnabled=true;
+const OPEN={x0:-526.7,x1:352.4,y0:0.4,y1:484.7,cx:-87.15,cy:242.55};   // проём накладки по тыльной кромке
+const TVW=900,TVH=505,DROP=TVH+30;                                         // ТВ опускается целиком ниже проёма
+const slot=new THREE.Plane(new THREE.Vector3(0,1,0),-OPEN.y0);            // ниже кромки проёма ТВ уходит в стену и не виден
+let wall=null,frameGroup=null,tv=null,tvLight=null,home=null,tvOn=false,scrMat=null;
+const envMats=[];const envTag=m=>{m.userData.env0=m.envMapIntensity;envMats.push(m);return m;};
+[wallMat,...trimMats].forEach(envTag);
+const buildTV=()=>{
   // ТВ стоит сразу за накладкой и больше проёма (879×484 по тыльной кромке), поэтому щели нет; чёрная рамка экрана видна ~7 мм
-  const W=900,H=505,D=30,z0=TVZ,bx=18,by=16;
-  const g=new THREE.Group();g.position.set(-87.15,242.55,z0);
-  const body=new THREE.Mesh(new THREE.BoxGeometry(W,H,D),new THREE.MeshStandardMaterial({color:lin('#0b0b0d'),roughness:0.45,metalness:0.2,envMapIntensity:0.8}));body.position.z=-D/2;g.add(body);
-  const front=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshPhysicalMaterial({color:lin('#050506'),roughness:0.55,metalness:0,clearcoat:0.4,clearcoatRoughness:0.2,envMapIntensity:0.25}));front.position.z=0.2;g.add(front); // чёрная рамка экрана
-  scrMat=new THREE.MeshBasicMaterial({map:scrTex,toneMapped:false});scrMat.color.setScalar(1.05);
+  const W=TVW,H=TVH,D=30,bx=18,by=16,cl={clippingPlanes:[slot]};
+  const g=new THREE.Group();g.position.set(OPEN.cx,OPEN.cy,TVZ);
+  const body=new THREE.Mesh(new THREE.BoxGeometry(W,H,D),envTag(new THREE.MeshStandardMaterial({color:lin('#0b0b0d'),roughness:0.45,metalness:0.2,envMapIntensity:0.8,...cl})));body.position.z=-D/2;g.add(body);
+  const front=new THREE.Mesh(new THREE.PlaneGeometry(W,H),envTag(new THREE.MeshPhysicalMaterial({color:lin('#050506'),roughness:0.55,metalness:0,clearcoat:0.4,clearcoatRoughness:0.2,envMapIntensity:0.25,...cl})));front.position.z=0.2;g.add(front);
+  scrMat=new THREE.MeshBasicMaterial({map:scrTex,toneMapped:false,...cl});scrMat.color.setScalar(0);
   const screen=new THREE.Mesh(new THREE.PlaneGeometry(W-2*bx,H-2*by),scrMat);screen.position.z=0.5;g.add(screen);
-  const led=new THREE.Mesh(new THREE.CircleGeometry(1.6,16),new THREE.MeshBasicMaterial({color:0xff3b30,toneMapped:false}));led.position.set(W/2-40,-H/2+by/2+1,0.6);g.add(led);g.userData.led=led;
+  const led=new THREE.Mesh(new THREE.CircleGeometry(1.6,16),new THREE.MeshBasicMaterial({color:0xff3b30,toneMapped:false,...cl}));led.position.set(W/2-40,-H/2+by/2+1,0.6);g.add(led);g.userData.led=led;
   // экран светит как прямоугольная лампа: свечение ложится на ткань и в глянец накладки
-  if(THREE.RectAreaLightUniformsLib)THREE.RectAreaLightUniformsLib.init();
-  tvLight=new THREE.RectAreaLight(0xffffff,TV_I,W-2*bx,H-2*by);tvLight.position.set(0,0,2);tvLight.lookAt(0,0,100);g.add(tvLight);
-  g.userData.mv=[0,0,50];return g;};
+  tvLight=new THREE.RectAreaLight(0xffffff,0,W-2*bx,H-2*by);tvLight.position.set(0,0,2);tvLight.lookAt(0,0,100);g.add(tvLight);
+  return g;};
+
+// ---------- дневной свет за проёмом: открывается, когда ТВ уехал вниз ----------
+const dayCan=document.createElement('canvas');dayCan.width=512;dayCan.height=256;
+{const x=dayCan.getContext('2d');let g=x.createLinearGradient(0,0,0,256);
+  g.addColorStop(0,'#9fc2e8');g.addColorStop(0.42,'#e6f0fa');g.addColorStop(0.57,'#fbfcfd');g.addColorStop(0.62,'#cdd5c8');g.addColorStop(1,'#7f8c79');x.fillStyle=g;x.fillRect(0,0,512,256);
+  g=x.createRadialGradient(330,105,0,330,105,210);g.addColorStop(0,'rgba(255,255,250,1)');g.addColorStop(0.3,'rgba(255,253,244,.6)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,512,256);}
+const dayTex=new THREE.CanvasTexture(dayCan);dayTex.encoding=THREE.sRGBEncoding;
+const dayPlane=new THREE.Mesh(new THREE.PlaneGeometry(1100,640),new THREE.MeshBasicMaterial({map:dayTex,toneMapped:false}));
+dayPlane.position.set(OPEN.cx,OPEN.cy,-262);dayPlane.visible=false;room.add(dayPlane);
+const dayL=new THREE.RectAreaLight(0xffffff,0,OPEN.x1-OPEN.x0,OPEN.y1-OPEN.y0);dayL.position.set(OPEN.cx,OPEN.cy,-170);room.add(dayL);dayL.lookAt(OPEN.cx,OPEN.cy,1000);
+
+// ---------- светодиодная лента по верхней кромке перегородки и свет, отражённый от потолка ----------
+const STRIP={x0:-320,x1:150,y:856,z:-131},SL=STRIP.x1-STRIP.x0,SX=(STRIP.x0+STRIP.x1)/2;
+const prof=new THREE.Mesh(new THREE.BoxGeometry(SL,16,12),envTag(new THREE.MeshStandardMaterial({color:lin('#b8bbbf'),metalness:1,roughness:0.35,envMapIntensity:0.9})));
+prof.position.set(SX,STRIP.y,STRIP.z);room.add(prof);
+const difM=new THREE.MeshBasicMaterial({color:0x000000,toneMapped:false});
+const dif=new THREE.Mesh(new THREE.BoxGeometry(SL-6,5,3),difM);dif.position.set(SX,STRIP.y-7,STRIP.z+5);room.add(dif);
+const stripL=new THREE.RectAreaLight(0xffffff,0,SL-6,6);stripL.position.set(SX,STRIP.y-10,STRIP.z+5);room.add(stripL);stripL.lookAt(SX,STRIP.y-1000,STRIP.z+185);
+const ceilL=new THREE.RectAreaLight(0xffffff,0,1900,1500);ceilL.position.set(-40,990,650);room.add(ceilL);ceilL.lookAt(-40,0,650);
+
+// цвет ленты по цветовой температуре, 2700–6500 K
+const kelvin=K=>{const t=K/100;let r,g,b;
+  if(t<=66){r=255;g=99.4708025861*Math.log(t)-161.1195681661;b=t<=19?0:138.5177312231*Math.log(t-10)-305.0447927307;}
+  else{r=329.698727446*Math.pow(t-60,-0.1332047592);g=288.1221695283*Math.pow(t-60,-0.0755148492);b=255;}
+  const c=v=>Math.min(255,Math.max(0,v))/255;const raw=new THREE.Color(c(r),c(g),c(b)).convertSRGBToLinear();
+  // глаз подстраивается под свет: на ткани оттенок мягче «сырого» цвета диода, иначе беж уходит в оранжевый
+  return new THREE.Color(1,1,1).lerp(raw,0.42);};
+const L={on:false,bri:0.7,down:false};let kc=kelvin(3500),lampC=0,dropP=0,pow=0;
+const C_NIGHT=lin('#7d90b5'),C_DAY=lin('#eef3ff'),C_OFF=lin('#1d1e20'),tmpC=new THREE.Color();
+const NIGHT=0.06,CEIL_I=2.6,STRIP_I=38,DAY_I=7;
+const mixC=(out,list)=>{out.setRGB(0,0,0);let w=0;for(const[c,k]of list){out.r+=c.r*k;out.g+=c.g*k;out.b+=c.b*k;w+=k;}return out.multiplyScalar(1/Math.max(w,1e-6));};
+const applyLight=(lamp,day)=>{ // lamp — яркость ленты 0..1, day — открытая доля проёма
+  mixC(hemi.color,[[C_NIGHT,NIGHT],[kc,lamp],[C_DAY,day]]);hemi.groundColor.copy(hemi.color).multiplyScalar(0.35);
+  hemi.intensity=0.09+0.14*lamp+0.32*day;                       // переотражённый свет в салоне
+  key.color.copy(hemi.color);key.intensity=0.24+0.38*lamp+0.45*day;
+  fill.color.copy(hemi.color);fill.intensity=0.05+0.12*lamp+0.15*day;
+  rim.intensity=0.06+0.3*lamp+0.2*day;
+  const ek=0.2+0.6*lamp+0.6*day;for(const m of envMats)m.envMapIntensity=m.userData.env0*ek;
+  ceilL.color.copy(kc);ceilL.intensity=CEIL_I*lamp;stripL.color.copy(kc);stripL.intensity=STRIP_I*lamp;
+  difM.color.copy(C_OFF).lerp(tmpC.copy(kc).multiplyScalar(0.55+0.45*lamp),Math.min(1,lamp/0.12));
+  dayL.intensity=DAY_I*day;};
+
 const fit=()=>{if(!frameGroup)return;
-  const lc=liftC;liftC=0;place();room.updateMatrixWorld(true);
-  const fb=new THREE.Box3().setFromObject(frameGroup);liftC=lc;place();
+  const fb=new THREE.Box3().setFromObject(frameGroup);
   const fc=fb.getCenter(new THREE.Vector3()),fs=fb.getSize(new THREE.Vector3());
-  const narrow=cam.aspect<1,k=narrow?1.3:2.25;const c=fc.clone().add(narrow?new THREE.Vector3(0,-40,0):new THREE.Vector3(70,-70,0)),sw=fs.x*k,sh=fs.y*k;     // ракурс как на фото: стена вокруг проёма
+  const narrow=cam.aspect<1,k=narrow?1.3:2.25;const c=fc.clone().add(narrow?new THREE.Vector3(0,-40,0):new THREE.Vector3(70,-25,0)),sw=fs.x*k,sh=fs.y*k;     // ракурс как на фото: стена вокруг проёма
   const t=Math.tan(THREE.MathUtils.degToRad(cam.fov/2));
   const H=stage.clientHeight||1,bar=(document.querySelector('.bar').getBoundingClientRect().height||0)+24,free=Math.max(0.5,(H-bar)/H);
   const d=Math.max(sh/2/t/free,sw/2/(t*cam.aspect));const lift=(1-free)*d*t;
@@ -222,32 +282,44 @@ const resetView=()=>{if(!home)return;cam.position.copy(home.pos);ctr.target.copy
 let moved=false;ctr.addEventListener('start',()=>{moved=true;});
 const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(home&&!moved){fit();resetView();}};
 const stageObs=new ResizeObserver(size);stageObs.observe(stage);size();
+// в проёме убираем обрывки скана за ТВ, чтобы за ним был только дневной свет
+const cutOpening=g=>{const p=g.attributes.position.array,ix=g.index.array,out=new Uint32Array(ix.length);let n=0;
+  for(let t=0;t<ix.length;t+=3){const a=ix[t]*3,b=ix[t+1]*3,c=ix[t+2]*3,x=(p[a]+p[b]+p[c])/3,y=(p[a+1]+p[b+1]+p[c+1])/3,z=(p[a+2]+p[b+2]+p[c+2])/3;
+    if(x>OPEN.x0+6&&x<OPEN.x1-6&&y>OPEN.y0+6&&y<OPEN.y1-6&&z<-165)continue;out[n++]=ix[t];out[n++]=ix[t+1];out[n++]=ix[t+2];}
+  g.setIndex(new THREE.BufferAttribute(out.slice(0,n),1));return g;};
 const pr={scan:0,fr:0};const showP=()=>{prog.style.width=(5+80*(pr.scan*0.95+pr.fr*0.05))+'%';};
-const scanP=getBytes('scan.bin',(g,t)=>{pr.scan=g/t;showP();}).then(b=>{const geo=decodeBin(b);boxUV(geo,150);wall=new THREE.Mesh(geo,wallMat);room.add(wall);});
+const scanP=getBytes('scan.bin',(g,t)=>{pr.scan=g/t;showP();}).then(b=>{const geo=cutOpening(decodeBin(b));boxUV(geo,150);wall=new THREE.Mesh(geo,wallMat);room.add(wall);});
 const frP=getBytes('frame.bin',(g,t)=>{pr.fr=g/t;showP();}).then(b=>{const geo=creaseNormals(decodeBin(b),35);boxUV(geo,26);
-  frameGroup=new THREE.Group();frameGroup.add(new THREE.Mesh(geo,trimMats[0]));frameGroup.userData.mv=[0,0,170];room.add(frameGroup);
-  tv=buildTV(new THREE.Box3().setFromObject(frameGroup));room.add(tv);fit();resetView();});
+  frameGroup=new THREE.Group();frameGroup.add(new THREE.Mesh(geo,trimMats[0]));room.add(frameGroup);
+  tv=buildTV();room.add(tv);fit();resetView();});
 Promise.all([scanP,frP]).then(()=>{prog.style.width='100%';setTimeout(()=>prog.remove(),400);spin.remove();}).catch(fail);
 
 // ---------- управление ----------
+const bar=document.querySelector('.bar');
 const tog=(id,fn)=>{const b=document.getElementById(id);b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));fn(on);});};
+const bLamp=document.getElementById('bLamp');
+const setLamp=on=>{L.on=on;bLamp.setAttribute('aria-pressed',String(on));bLamp.classList.remove('hint');bar.classList.toggle('lamp-off',!on);};
+bLamp.addEventListener('click',()=>setLamp(!L.on));
+document.getElementById('bri').addEventListener('input',e=>{L.bri=e.target.value/100;if(!L.on)setLamp(true);});
+document.getElementById('kel').addEventListener('input',e=>{kc=kelvin(+e.target.value);if(!L.on)setLamp(true);});
 tog('bTv',on=>{tvOn=on;});
-tog('bScan',on=>{if(wall)wall.visible=on;});
+tog('bDrop',on=>{L.down=on;document.getElementById('bDrop').setAttribute('aria-label',on?'Поднять телевизор':'Опустить телевизор');});
 tog('bGhost',on=>{wallMat.transparent=on;wallMat.opacity=on?0.3:1;wallMat.depthWrite=!on;wallMat.needsUpdate=true;});
-tog('bLift',on=>{liftT=on?1:0;});
 document.getElementById('bReset').addEventListener('click',()=>{moved=false;fit();resetView();});
 const swatches=(id,list,label,onPick)=>{const el=document.getElementById(id);
-  el.innerHTML=list.map((c,i)=>`<button class="sw" aria-pressed="${i===0}" aria-label="${label(c)}" title="${label(c)}" style="background:${c.sw||c[2]}"></button>`).join('');
+  el.innerHTML=list.map((c,i)=>`<button class="sw" aria-pressed="${i===0}" aria-label="${label(c)}" title="${label(c)}" style="background:${c.sw}"></button>`).join('');
   [...el.children].forEach((b,i)=>b.addEventListener('click',()=>{[...el.children].forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');onPick(i);}));};
-swatches('cols',COLS,c=>'Алькантара: '+c[0],i=>wallMat.color.copy(lin(COLS[i][1])));
-swatches('trims',TRIMS,c=>'Накладка: '+c.name,i=>{curTrim=i;if(frameGroup)frameGroup.children[0].material=trimMats[i];});
-const place=()=>{for(const g of [frameGroup,tv])if(g){const m=g.userData.mv,b=g===tv?new THREE.Vector3(-87.15,242.55,TVZ):new THREE.Vector3();g.position.set(b.x+m[0]*liftC,b.y+m[1]*liftC,b.z+m[2]*liftC);}};
-const clock=new THREE.Clock();let acc=0,pow=1,frameN=0;
+swatches('trims',TRIMS,c=>'Накладка: '+c.name,i=>{if(frameGroup)frameGroup.children[0].material=trimMats[i];});
+const clock=new THREE.Clock();let acc=0,frameN=0;const sstep=t=>t*t*(3-2*t);
 const loop=()=>{const dt=Math.min(clock.getDelta(),0.05),tm=clock.elapsedTime;
-  liftC+=(liftT-liftC)*(1-Math.exp(-dt*5));place();
-  pow+=((tvOn?1:0)-pow)*(1-Math.exp(-dt*9));                       // плавное включение и выключение
-  acc+=dt;if(tvOn&&acc>1/30){acc=0;drawScreen(tm);if(++frameN%6===0&&tvLight)tvLight.color.copy(screenColor()).lerp(new THREE.Color(1,1,1),0.35);}
-  if(scrMat){scrMat.color.setScalar(1.05*pow);tvLight.intensity=TV_I*pow;tv.userData.led.visible=pow<0.5;}
+  lampC+=((L.on?L.bri:0)-lampC)*(1-Math.exp(-dt*6));                         // мягкий старт и диммирование ленты
+  dropP=Math.min(1,Math.max(0,dropP+(L.down?1:-1)*dt/3.2));                   // лифт ТВ, ход ~3 с
+  const drop=sstep(dropP)*DROP,top=OPEN.cy+TVH/2-drop;
+  const reveal=Math.min(1,Math.max(0,(OPEN.y1-Math.max(OPEN.y0,top))/(OPEN.y1-OPEN.y0))),vis=Math.min(1,Math.max(0,top/TVH));
+  pow+=((tvOn?1:0)-pow)*(1-Math.exp(-dt*9));                                  // плавное включение и выключение
+  acc+=dt;if(tvOn&&vis>0&&acc>1/30){acc=0;drawScreen(tm);if(++frameN%6===0&&tvLight)tvLight.color.copy(screenColor()).lerp(new THREE.Color(1,1,1),0.35);}
+  if(tv){tv.position.y=OPEN.cy-drop;tv.visible=vis>0;scrMat.color.setScalar(1.05*pow);tvLight.intensity=TV_I*pow*vis;tv.userData.led.visible=pow<0.5;}
+  dayPlane.visible=reveal>0.001;applyLight(lampC,reveal);
   ctr.update();renderer.render(scene,cam);requestAnimationFrame(loop);};
 loop();
 }
