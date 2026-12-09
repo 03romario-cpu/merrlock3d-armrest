@@ -285,7 +285,7 @@ const stageObs=new ResizeObserver(size);stageObs.observe(stage);size();
 // в проёме убираем обрывки скана за ТВ, чтобы за ним был только дневной свет
 const cutOpening=g=>{const p=g.attributes.position.array,ix=g.index.array,out=new Uint32Array(ix.length);let n=0;
   for(let t=0;t<ix.length;t+=3){const a=ix[t]*3,b=ix[t+1]*3,c=ix[t+2]*3,x=(p[a]+p[b]+p[c])/3,y=(p[a+1]+p[b+1]+p[c+1])/3,z=(p[a+2]+p[b+2]+p[c+2])/3;
-    if(x>OPEN.x0+6&&x<OPEN.x1-6&&y>OPEN.y0+6&&y<OPEN.y1-6&&z<-165)continue;out[n++]=ix[t];out[n++]=ix[t+1];out[n++]=ix[t+2];}
+    if(x>OPEN.x0-25&&x<OPEN.x1+25&&y>OPEN.y0-25&&y<OPEN.y1+25&&z<-165)continue;out[n++]=ix[t];out[n++]=ix[t+1];out[n++]=ix[t+2];}
   g.setIndex(new THREE.BufferAttribute(out.slice(0,n),1));return g;};
 const pr={scan:0,fr:0};const showP=()=>{prog.style.width=(5+80*(pr.scan*0.95+pr.fr*0.05))+'%';};
 const scanP=getBytes('scan.bin',(g,t)=>{pr.scan=g/t;showP();}).then(b=>{const geo=cutOpening(decodeBin(b));boxUV(geo,150);wall=new THREE.Mesh(geo,wallMat);room.add(wall);});
