@@ -311,13 +311,13 @@ const swatches=(id,list,label,onPick)=>{const el=document.getElementById(id);
   [...el.children].forEach((b,i)=>b.addEventListener('click',()=>{[...el.children].forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');onPick(i);}));};
 swatches('trims',TRIMS,c=>'Накладка: '+c.name,i=>{if(frameGroup)frameGroup.children[0].material=trimMats[i];});
 const clock=new THREE.Clock();let acc=0,frameN=0;const sstep=t=>t*t*(3-2*t);
-const loop=()=>{const dt=Math.min(clock.getDelta(),0.05),tm=clock.elapsedTime;
-  lampC+=((L.on?L.bri:0)-lampC)*(1-Math.exp(-dt*6));                         // мягкий старт и диммирование ленты
-  dropP=Math.min(1,Math.max(0,dropP+(L.down?1:-1)*dt/3.2));                   // лифт ТВ, ход ~3 с
+const loop=()=>{const rdt=Math.min(clock.getDelta(),0.25),tm=clock.elapsedTime; // лифт и свет идут по реальному времени даже на слабом телефоне
+  lampC+=((L.on?L.bri:0)-lampC)*(1-Math.exp(-rdt*6));                         // мягкий старт и диммирование ленты
+  dropP=Math.min(1,Math.max(0,dropP+(L.down?1:-1)*rdt/3.2));                   // лифт ТВ, ход ~3 с
   const drop=sstep(dropP)*DROP,top=OPEN.cy+TVH/2-drop;
   const reveal=Math.min(1,Math.max(0,(OPEN.y1-Math.max(OPEN.y0,top))/(OPEN.y1-OPEN.y0))),vis=Math.min(1,Math.max(0,top/TVH));
-  pow+=((tvOn?1:0)-pow)*(1-Math.exp(-dt*9));                                  // плавное включение и выключение
-  acc+=dt;if(tvOn&&vis>0&&acc>1/30){acc=0;drawScreen(tm);if(++frameN%6===0&&tvLight)tvLight.color.copy(screenColor()).lerp(new THREE.Color(1,1,1),0.35);}
+  pow+=((tvOn?1:0)-pow)*(1-Math.exp(-rdt*9));                                  // плавное включение и выключение
+  acc+=rdt;if(tvOn&&vis>0&&acc>1/30){acc=0;drawScreen(tm);if(++frameN%6===0&&tvLight)tvLight.color.copy(screenColor()).lerp(new THREE.Color(1,1,1),0.35);}
   if(tv){tv.position.y=OPEN.cy-drop;tv.visible=vis>0;scrMat.color.setScalar(1.05*pow);tvLight.intensity=TV_I*pow*vis;tv.userData.led.visible=pow<0.5;}
   dayPlane.visible=reveal>0.001;applyLight(lampC,reveal);
   ctr.update();renderer.render(scene,cam);requestAnimationFrame(loop);};
