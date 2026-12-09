@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Телевизор в перегородке Merrlock3D</title>
+<style>
+/* VOICE: без слов, говорит сама деталь
+   IDEA: перегородка фургона в алькантаре, в проёме включённый телевизор в накладке
+   PICTURE: стена фургона по скану, рамка-накладка вокруг ТВ, экран светится и подсвечивает ткань
+   COLOUR and TYPE: графитовый фон, бежевая алькантара, накладка на выбор, красный для фокуса
+   LAYOUT: вьюер на весь экран, внизу панель из иконок и образцов */
+:root{color-scheme:dark;--stage:#1b1c1f;--bar:rgba(20,21,24,.82);--line:rgba(255,255,255,.14);--ink:#eceae6;--red:#e2382b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--stage);color:var(--ink);overflow:hidden}
+#stage{position:fixed;inset:0;background:radial-gradient(120% 90% at 50% 40%,#2a2b2f 0%,#1b1c1f 60%,#141518 100%)}
+#stage canvas{display:block;width:100%;height:100%}
+#prog{position:fixed;left:0;top:0;height:3px;width:0;background:var(--red);transition:width .2s}
+#spin{position:fixed;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink);animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+#err{position:fixed;inset:0;display:none;place-items:center;font:15px system-ui,sans-serif;color:#c9c7c1;padding:24px;text-align:center}
+.bar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 14px;padding:10px 14px;border-radius:16px;background:var(--bar);border:1px solid var(--line);max-width:calc(100% - 24px)}
+.grp{display:flex;align-items:center;gap:8px}
+.sep{width:1px;height:28px;background:var(--line)}
+.ic{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.ic[aria-pressed=true]{background:var(--ink);color:#17181b}
+.ic svg{width:22px;height:22px}
+.sw{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--stage) inset}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media(max-width:600px){.sep{display:none}.sw{width:30px;height:30px}.ic{width:42px;height:42px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="prog"></div>
+<div id="spin" aria-label="Загрузка"></div>
+<div id="err">3D-модель не загрузилась. Обновите страницу.</div>
+<div class="bar">
+  <div class="grp">
+    <button class="ic" id="bTv" aria-pressed="true" aria-label="Телевизор вкл/выкл" title="Телевизор вкл/выкл"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></button>
+    <button class="ic" id="bScan" aria-pressed="true" aria-label="Стена фургона" title="Стена фургона"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></button>
+    <button class="ic" id="bGhost" aria-pressed="false" aria-label="Прозрачная стена" title="Прозрачная стена"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2.5"/></svg></button>
+    <button class="ic" id="bLift" aria-pressed="false" aria-label="Снять накладку" title="Снять накладку"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg></button>
+    <button class="ic" id="bReset" aria-label="Сбросить вид" title="Сбросить вид"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+  </div>
+  <span class="sep"></span>
+  <div class="grp" id="cols" role="group" aria-label="Цвет алькантары"></div>
+  <span class="sep"></span>
+  <div class="grp" id="trims" role="group" aria-label="Цвет накладки"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lights/RectAreaLightUniformsLib.js"></script>
+<script>
+{
+// цвета экокожи на микрофибре: [название, цвет в сцене с поправкой на свет, цвет образца для кружка]
+// N-34 снят с фото образца Car-atelie, баланс белого — по наклейке
+const COLS=[['Car-atelie N-34','#c0a68f','#d0bba8'],['сливочный','#cfbca3','#e0d3c0'],['светлый грей','#b1a697','#c0bbb0'],['серый','#a69e93','#b4b2ac'],['карамель','#aa8b6c','#b89c80']];
+const prog=document.getElementById('prog'),spin=document.getElementById('spin');
+const fail=e=>{console.error(e);spin.remove();document.getElementById('err').style.display='grid';};
+async function getBytes(url,onp){
+  const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);
+  const total=+r.headers.get('Content-Length')||0;
+  if(!r.body||!total){const b=new Uint8Array(await r.arrayBuffer());onp(b.length,b.length);return b;}
+  const rd=r.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp(got,total);}
+  const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length;}return out;
+}
+if(!window.THREE){fail('libs');}
+else{
+const lin=h=>new THREE.Color(h).convertSRGBToLinear();
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,stencil:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.setClearColor(0x000000,0);
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.82;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,1,5,60000);scene.add(cam);
+const ctr=new THREE.OrbitControls(cam,renderer.domElement);ctr.enableDamping=true;ctr.screenSpacePanning=true;
+
+// студийное окружение для мягкого света на ткани и бликов на накладке
+{
+  const env=new THREE.Scene();
+  const room=new THREE.Mesh(new THREE.BoxGeometry(100,60,100),new THREE.MeshBasicMaterial({color:0x2c2d31,side:THREE.BackSide}));env.add(room);
+  const panel=(w,h,c,x,y,z,ry,rx)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,0);env.add(m);};
+  panel(60,14,0xffffff,0,29,0,0,Math.PI/2);          // большой софтбокс сверху
+  panel(22,34,0xe8e4dc,-49,4,10,Math.PI/2);           // боковой тёплый
+  panel(16,30,0xb8c4d0,49,2,-12,-Math.PI/2);          // боковой холодный
+  panel(70,5,0x5a5c60,0,14,49,Math.PI);               // узкая полоса спереди: мягкий блик на лаке накладки, без хрома
+  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(env,0.03).texture;pm.dispose();
+}
+scene.add(new THREE.HemisphereLight(0xfff6ea,0x2e3034,0.18));
+// свет привязан к камере вместе с целью: ключевой всегда сверху-слева, а не из объектива, иначе ровный лак бликует целиком
+const key=new THREE.DirectionalLight(0xfff1dc,1.6);key.position.set(-0.9,1.1,0.8);cam.add(key);key.target.position.set(0,0,-1);cam.add(key.target);
+const fill=new THREE.DirectionalLight(0xe6ecf5,0.3);fill.position.set(1,-0.2,0.6);cam.add(fill);fill.target.position.set(0,0,-1);cam.add(fill.target);
+const rim=new THREE.DirectionalLight(0xdfe8ff,0.45);rim.position.set(1,0.3,-0.6);scene.add(rim);
+
+// фактура алькантары: мелкий ворс, бесшовная, рисуется на лету
+const fiber=(()=>{
+  const S=512,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
+  const sm=document.createElement('canvas');sm.width=sm.height=128;const sx=sm.getContext('2d');
+  const id=sx.createImageData(128,128);for(let i=0;i<id.data.length;i+=4){const v=96+Math.random()*64;id.data[i]=id.data[i+1]=id.data[i+2]=v;id.data[i+3]=255;}sx.putImageData(id,0,0);
+  const big=document.createElement('canvas');big.width=big.height=S*3;const bx=big.getContext('2d');bx.imageSmoothingEnabled=true;
+  for(let a=0;a<3;a++)for(let b=0;b<3;b++)bx.drawImage(sm,a*S,b*S,S,S);
+  x.drawImage(big,S,S,S,S,0,0,S,S);
+  // ворсинки с переносом через край, слегка «причёсаны» в одну сторону
+  x.lineCap='round';
+  for(let i=0;i<5200;i++){
+    const px=Math.random()*S,py=Math.random()*S,a=0.6+(Math.random()-0.5)*1.6,l=2+Math.random()*7;
+    x.strokeStyle=Math.random()<0.5?'rgba(255,255,255,.16)':'rgba(0,0,0,.16)';x.lineWidth=0.6+Math.random()*0.9;
+    for(const ox of[-S,0,S])for(const oy of[-S,0,S]){x.beginPath();x.moveTo(px+ox,py+oy);x.lineTo(px+ox+Math.cos(a)*l,py+oy+Math.sin(a)*l);x.stroke();}
+  }
+  return c;
+})();
+const mkTex=(canvas,srgb)=>{const t=new THREE.CanvasTexture(canvas);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(srgb)t.encoding=THREE.sRGBEncoding;return t;};
+const bumpTex=mkTex(fiber,false);
+const mapTex=(()=>{const S=512,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,S,S);
+  for(let i=0;i<70;i++){const cx=Math.random()*S,cy=Math.random()*S,r=30+Math.random()*90,d=Math.random()<0.5;for(const ox of[-S,0,S])for(const oy of[-S,0,S]){const g=x.createRadialGradient(cx+ox,cy+oy,0,cx+ox,cy+oy,r);g.addColorStop(0,d?'rgba(0,0,0,.022)':'rgba(255,255,255,.022)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(cx+ox-r,cy+oy-r,r*2,r*2);}}
+  x.globalAlpha=0.28;x.drawImage(fiber,0,0);return mkTex(c,true);})();
+const suede=(hex,po)=>{const m=new THREE.MeshPhysicalMaterial({color:lin(hex),map:mapTex,bumpMap:bumpTex,bumpScale:0.6,roughness:0.96,metalness:0,envMapIntensity:0.32,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:po,polygonOffsetUnits:po});
+  m.sheen=lin('#fff1dc').multiplyScalar(0.45);return m;};
+// UV кубической проекцией: ворс ложится ровно на любые грани
+const boxUV=(g,mm)=>{const p=g.attributes.position,n=g.attributes.normal,uv=new Float32Array(p.count*2);
+  for(let i=0;i<p.count;i++){const ax=Math.abs(n.getX(i)),ay=Math.abs(n.getY(i)),az=Math.abs(n.getZ(i));let u,v;
+    if(az>=ax&&az>=ay){u=p.getX(i);v=p.getY(i);}else if(ax>=ay){u=p.getY(i);v=p.getZ(i);}else{u=p.getX(i);v=p.getZ(i);}
+    uv[i*2]=u/mm;uv[i*2+1]=v/mm;}
+  g.setAttribute('uv',new THREE.BufferAttribute(uv,2));};
+const decodeBin=b=>{const dv=new DataView(b.buffer);const nv=dv.getUint32(0,true),nt=dv.getUint32(4,true);
+  const mn=[0,1,2].map(i=>dv.getFloat32(8+i*4,true)),mx=[0,1,2].map(i=>dv.getFloat32(20+i*4,true));
+  const q=new Uint16Array(b.buffer,32,nv*3);const pos=new Float32Array(nv*3);
+  for(let i=0;i<nv*3;i++){const a=i%3;pos[i]=mn[a]+q[i]/65535*(mx[a]-mn[a]);}
+  let off=32+nv*6;off+=(4-off%4)%4;const idx=new Uint32Array(b.buffer,off,nt*3);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();return g;};
+// нормали с учётом острых кромок: у редкой сетки накладки плоские грани не должны «заваливаться» к углам
+const creaseNormals=(g0,deg)=>{const g=g0.toNonIndexed(),p=g.attributes.position.array,n=p.length/9,cs=Math.cos(deg*Math.PI/180);
+  const fn=new Float32Array(n*3),fa=new Float32Array(n),A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3();
+  for(let i=0;i<n;i++){A.fromArray(p,i*9);B.fromArray(p,i*9+3).sub(A);C.fromArray(p,i*9+6).sub(A);B.cross(C);const l=B.length()||1e-12;fa[i]=l;fn[i*3]=B.x/l;fn[i*3+1]=B.y/l;fn[i*3+2]=B.z/l;}
+  const key=v=>Math.round(p[v*3]*20)+'|'+Math.round(p[v*3+1]*20)+'|'+Math.round(p[v*3+2]*20),map=new Map();
+  for(let v=0;v<n*3;v++){const k=key(v);let l=map.get(k);if(!l)map.set(k,l=[]);l.push(v/3|0);}
+  const out=new Float32Array(n*9);
+  for(let v=0;v<n*3;v++){const f=v/3|0;let x=0,y=0,z=0;for(const h of map.get(key(v))){if(fn[f*3]*fn[h*3]+fn[f*3+1]*fn[h*3+1]+fn[f*3+2]*fn[h*3+2]>=cs){x+=fn[h*3]*fa[h];y+=fn[h*3+1]*fa[h];z+=fn[h*3+2]*fa[h];}}
+    const l=Math.hypot(x,y,z)||1;out[v*3]=x/l;out[v*3+1]=y/l;out[v*3+2]=z/l;}
+  g.setAttribute('normal',new THREE.BufferAttribute(out,3));return g;};
+
+// ---------- материалы ----------
+const wallMat=suede(COLS[0][1],0);wallMat.bumpScale=0.45;
+const TRIMS=[
+  {name:'рояльный чёрный',sw:'radial-gradient(circle at 35% 30%,#5a5a5e,#0b0b0c 45%)',mk:()=>new THREE.MeshPhysicalMaterial({color:lin('#0a0a0b'),roughness:0.2,metalness:0,clearcoat:1,clearcoatRoughness:0.06,envMapIntensity:0.5})},
+  {name:'графит',sw:'#45474c',mk:()=>new THREE.MeshPhysicalMaterial({color:lin('#3d3f44'),roughness:0.48,metalness:0.25,envMapIntensity:0.9})},
+  {name:'алюминий',sw:'repeating-linear-gradient(0deg,#c9ccd0 0 2px,#b3b6ba 2px 3px)',mk:()=>new THREE.MeshStandardMaterial({color:lin('#c9ccd0'),roughness:0.3,metalness:1,map:brushed,envMapIntensity:1.1})},
+  {name:'карбон',sw:'repeating-linear-gradient(45deg,#121315 0 4px,#2c2f35 4px 8px)',mk:()=>new THREE.MeshPhysicalMaterial({color:0xffffff,map:carbon,roughness:0.4,metalness:0.15,clearcoat:1,clearcoatRoughness:0.04,envMapIntensity:0.6})},
+  {name:'в тон обивки',sw:'#a99179',mk:()=>{const m=suede('#9a8068',0);return m;}}];
+const brushed=(()=>{const S=256,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.fillStyle='#d8d8d8';x.fillRect(0,0,S,S);
+  for(let i=0;i<900;i++){const y=Math.random()*S;x.fillStyle=Math.random()<0.5?'rgba(255,255,255,.18)':'rgba(0,0,0,.12)';x.fillRect(0,y,S,0.6+Math.random());}return mkTex(c,true);})();
+const carbon=(()=>{const S=256,n=8,p=S/n,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const hor=((i+j)%4)<2;const g=hor?x.createLinearGradient(0,j*p,0,j*p+p):x.createLinearGradient(i*p,0,i*p+p,0);
+    g.addColorStop(0,'#060607');g.addColorStop(0.5,hor?'#2c2f35':'#141518');g.addColorStop(1,'#060607');x.fillStyle=g;x.fillRect(i*p,j*p,p,p);}
+  return mkTex(c,true);})();
+const trimMats=TRIMS.map(t=>{const m=t.mk();m.side=THREE.DoubleSide;return m;});
+
+// ---------- включённый телевизор: живая картинка рисуется на холсте ----------
+const SW=1024,SH=554,TV_I=5,TVZ=-173;const scr=document.createElement('canvas');scr.width=SW;scr.height=SH;const sx=scr.getContext('2d');
+const scrTex=new THREE.CanvasTexture(scr);scrTex.encoding=THREE.sRGBEncoding;scrTex.anisotropy=4;
+const ridge=(seed,base,amp,rough)=>{let s=seed;const r=()=>{s=(s*16807)%2147483647;return s/2147483647;};const N=257,a=new Float32Array(N);a[0]=r();a[N-1]=a[0];
+  for(let st=N-1;st>1;st>>=1){for(let i=st>>1;i<N;i+=st)a[i]=(a[i-(st>>1)]+a[i+(st>>1)])/2+(r()-0.5)*amp*(st/(N-1))**rough;}return a.map(v=>base-v*SH*0.4);};
+const MT=[ridge(7,SH*0.50,1.0,0.8),ridge(23,SH*0.56,0.8,0.9),ridge(91,SH*0.62,0.7,1.0)];
+const clouds=Array.from({length:9},(_,i)=>({x:Math.random()*SW,y:SH*(0.08+Math.random()*0.28),w:120+Math.random()*220,h:18+Math.random()*26,v:4+Math.random()*9}));
+const mix3=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+const drawScreen=t=>{const ph=0.5+0.5*Math.sin(t*0.07),hz=SH*0.62;        // медленный закат и обратно
+  const top=mix3([24,48,96],[38,22,70],ph),mid=mix3([110,160,210],[236,120,70],ph),low=mix3([210,225,235],[255,196,120],ph);
+  let g=sx.createLinearGradient(0,0,0,hz);g.addColorStop(0,`rgb(${top})`);g.addColorStop(0.6,`rgb(${mid})`);g.addColorStop(1,`rgb(${low})`);sx.fillStyle=g;sx.fillRect(0,0,SW,hz);
+  const sunY=hz-40-90*(1-ph),sunX=SW*0.63;const sg=sx.createRadialGradient(sunX,sunY,0,sunX,sunY,160);
+  sg.addColorStop(0,'rgba(255,250,225,1)');sg.addColorStop(0.12,'rgba(255,235,180,.95)');sg.addColorStop(0.35,'rgba(255,190,120,.35)');sg.addColorStop(1,'rgba(255,160,90,0)');sx.fillStyle=sg;sx.fillRect(sunX-160,sunY-160,320,320);
+  for(const c of clouds){const x=((c.x+t*c.v)%(SW+c.w*2))-c.w;const cg=sx.createRadialGradient(x,c.y,0,x,c.y,c.w/2);
+    cg.addColorStop(0,`rgba(${mix3([255,255,255],[255,170,140],ph)},.55)`);cg.addColorStop(1,'rgba(255,255,255,0)');sx.save();sx.translate(x,c.y);sx.scale(1,c.h/(c.w/2));sx.translate(-x,-c.y);sx.fillStyle=cg;sx.fillRect(x-c.w/2,c.y-c.w/2,c.w,c.w);sx.restore();}
+  const mcol=[mix3([96,118,150],[120,86,120],ph),mix3([56,78,98],[74,48,78],ph),mix3([26,40,48],[36,24,40],ph)];
+  MT.forEach((m,k)=>{const off=(t*(1.5+k*2.5))%SW;sx.fillStyle=`rgb(${mcol[k]})`;sx.beginPath();sx.moveTo(0,hz);
+    for(let i=0;i<=64;i++){const X=i/64*SW,u=((X+off)/SW*256)%256,j=Math.floor(u),f=u-j;sx.lineTo(X,m[j]+(m[j+1]-m[j])*f);}sx.lineTo(SW,hz);sx.closePath();sx.fill();});
+  // озеро: отражение верхней части + рябь
+  sx.save();sx.globalAlpha=0.62;sx.translate(0,hz*2);sx.scale(1,-1);sx.drawImage(scr,0,hz-(SH-hz),SW,SH-hz,0,hz-(SH-hz),SW,SH-hz);sx.restore();
+  g=sx.createLinearGradient(0,hz,0,SH);g.addColorStop(0,'rgba(20,30,50,.15)');g.addColorStop(1,'rgba(8,12,22,.7)');sx.fillStyle=g;sx.fillRect(0,hz,SW,SH-hz);
+  sx.fillStyle='rgba(255,230,190,.22)';for(let i=0;i<70;i++){const y=hz+4+((i*37.3)%(SH-hz-6)),w=8+((i*53)%40),x=(sunX+Math.sin(i*1.7+t*0.9)*(30+(y-hz)*0.6))-w/2;sx.fillRect(x,y,w,1.5);}
+  const v=sx.createRadialGradient(SW/2,SH/2,SH*0.4,SW/2,SH/2,SW*0.62);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.35)');sx.fillStyle=v;sx.fillRect(0,0,SW,SH);
+  scrTex.needsUpdate=true;};
+drawScreen(0);
+// средний цвет кадра — для света от экрана на ткани
+const tiny=document.createElement('canvas');tiny.width=tiny.height=4;const tx=tiny.getContext('2d',{willReadFrequently:true});
+const screenColor=()=>{tx.drawImage(scr,0,0,4,4);const d=tx.getImageData(0,0,4,4).data;let r=0,g=0,b=0;for(let i=0;i<64;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];}return lin(`rgb(${Math.round(r/16)},${Math.round(g/16)},${Math.round(b/16)})`);};
+
+// ---------- сцена ----------
+const room=new THREE.Group();scene.add(room); // координаты скана: X вправо, Y вверх, +Z в салон
+let wall=null,frameGroup=null,tv=null,tvLight=null,home=null,liftT=0,liftC=0,tvOn=true,scrMat=null,curTrim=0;
+const buildTV=fb=>{ // телевизор по проёму рамки
+  const c=fb.getCenter(new THREE.Vector3());
+  // ТВ стоит сразу за накладкой и больше проёма (879×484 по тыльной кромке), поэтому щели нет; чёрная рамка экрана видна ~7 мм
+  const W=900,H=505,D=30,z0=TVZ,bx=18,by=16;
+  const g=new THREE.Group();g.position.set(-87.15,242.55,z0);
+  const body=new THREE.Mesh(new THREE.BoxGeometry(W,H,D),new THREE.MeshStandardMaterial({color:lin('#0b0b0d'),roughness:0.45,metalness:0.2,envMapIntensity:0.8}));body.position.z=-D/2;g.add(body);
+  const front=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshPhysicalMaterial({color:lin('#050506'),roughness:0.55,metalness:0,clearcoat:0.4,clearcoatRoughness:0.2,envMapIntensity:0.25}));front.position.z=0.2;g.add(front); // чёрная рамка экрана
+  scrMat=new THREE.MeshBasicMaterial({map:scrTex,toneMapped:false});scrMat.color.setScalar(1.05);
+  const screen=new THREE.Mesh(new THREE.PlaneGeometry(W-2*bx,H-2*by),scrMat);screen.position.z=0.5;g.add(screen);
+  const led=new THREE.Mesh(new THREE.CircleGeometry(1.6,16),new THREE.MeshBasicMaterial({color:0xff3b30,toneMapped:false}));led.position.set(W/2-40,-H/2+by/2+1,0.6);g.add(led);g.userData.led=led;
+  // экран светит как прямоугольная лампа: свечение ложится на ткань и в глянец накладки
+  if(THREE.RectAreaLightUniformsLib)THREE.RectAreaLightUniformsLib.init();
+  tvLight=new THREE.RectAreaLight(0xffffff,TV_I,W-2*bx,H-2*by);tvLight.position.set(0,0,2);tvLight.lookAt(0,0,100);g.add(tvLight);
+  g.userData.mv=[0,0,50];return g;};
+const fit=()=>{if(!frameGroup)return;
+  const lc=liftC;liftC=0;place();room.updateMatrixWorld(true);
+  const fb=new THREE.Box3().setFromObject(frameGroup);liftC=lc;place();
+  const fc=fb.getCenter(new THREE.Vector3()),fs=fb.getSize(new THREE.Vector3());
+  const narrow=cam.aspect<1,k=narrow?1.3:2.25;const c=fc.clone().add(narrow?new THREE.Vector3(0,-40,0):new THREE.Vector3(70,-70,0)),sw=fs.x*k,sh=fs.y*k;     // ракурс как на фото: стена вокруг проёма
+  const t=Math.tan(THREE.MathUtils.degToRad(cam.fov/2));
+  const H=stage.clientHeight||1,bar=(document.querySelector('.bar').getBoundingClientRect().height||0)+24,free=Math.max(0.5,(H-bar)/H);
+  const d=Math.max(sh/2/t/free,sw/2/(t*cam.aspect));const lift=(1-free)*d*t;
+  const dir=new THREE.Vector3(0.0,0.04,1).normalize();
+  home={pos:c.clone().addScaledVector(dir,d).add(new THREE.Vector3(0,-lift,0)),tgt:c.clone().add(new THREE.Vector3(0,-lift,0))};
+  ctr.minDistance=fs.x*0.15;ctr.maxDistance=fs.x*12;};
+const resetView=()=>{if(!home)return;cam.position.copy(home.pos);ctr.target.copy(home.tgt);ctr.update();};
+let moved=false;ctr.addEventListener('start',()=>{moved=true;});
+const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(home&&!moved){fit();resetView();}};
+const stageObs=new ResizeObserver(size);stageObs.observe(stage);size();
+const pr={scan:0,fr:0};const showP=()=>{prog.style.width=(5+80*(pr.scan*0.95+pr.fr*0.05))+'%';};
+const scanP=getBytes('scan.bin',(g,t)=>{pr.scan=g/t;showP();}).then(b=>{const geo=decodeBin(b);boxUV(geo,150);wall=new THREE.Mesh(geo,wallMat);room.add(wall);});
+const frP=getBytes('frame.bin',(g,t)=>{pr.fr=g/t;showP();}).then(b=>{const geo=creaseNormals(decodeBin(b),35);boxUV(geo,26);
+  frameGroup=new THREE.Group();frameGroup.add(new THREE.Mesh(geo,trimMats[0]));frameGroup.userData.mv=[0,0,170];room.add(frameGroup);
+  tv=buildTV(new THREE.Box3().setFromObject(frameGroup));room.add(tv);fit();resetView();});
+Promise.all([scanP,frP]).then(()=>{prog.style.width='100%';setTimeout(()=>prog.remove(),400);spin.remove();}).catch(fail);
+
+// ---------- управление ----------
+const tog=(id,fn)=>{const b=document.getElementById(id);b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));fn(on);});};
+tog('bTv',on=>{tvOn=on;});
+tog('bScan',on=>{if(wall)wall.visible=on;});
+tog('bGhost',on=>{wallMat.transparent=on;wallMat.opacity=on?0.3:1;wallMat.depthWrite=!on;wallMat.needsUpdate=true;});
+tog('bLift',on=>{liftT=on?1:0;});
+document.getElementById('bReset').addEventListener('click',()=>{moved=false;fit();resetView();});
+const swatches=(id,list,label,onPick)=>{const el=document.getElementById(id);
+  el.innerHTML=list.map((c,i)=>`<button class="sw" aria-pressed="${i===0}" aria-label="${label(c)}" title="${label(c)}" style="background:${c.sw||c[2]}"></button>`).join('');
+  [...el.children].forEach((b,i)=>b.addEventListener('click',()=>{[...el.children].forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');onPick(i);}));};
+swatches('cols',COLS,c=>'Алькантара: '+c[0],i=>wallMat.color.copy(lin(COLS[i][1])));
+swatches('trims',TRIMS,c=>'Накладка: '+c.name,i=>{curTrim=i;if(frameGroup)frameGroup.children[0].material=trimMats[i];});
+const place=()=>{for(const g of [frameGroup,tv])if(g){const m=g.userData.mv,b=g===tv?new THREE.Vector3(-87.15,242.55,TVZ):new THREE.Vector3();g.position.set(b.x+m[0]*liftC,b.y+m[1]*liftC,b.z+m[2]*liftC);}};
+const clock=new THREE.Clock();let acc=0,pow=1,frameN=0;
+const loop=()=>{const dt=Math.min(clock.getDelta(),0.05),tm=clock.elapsedTime;
+  liftC+=(liftT-liftC)*(1-Math.exp(-dt*5));place();
+  pow+=((tvOn?1:0)-pow)*(1-Math.exp(-dt*9));                       // плавное включение и выключение
+  acc+=dt;if(tvOn&&acc>1/30){acc=0;drawScreen(tm);if(++frameN%6===0&&tvLight)tvLight.color.copy(screenColor()).lerp(new THREE.Color(1,1,1),0.35);}
+  if(scrMat){scrMat.color.setScalar(1.05*pow);tvLight.intensity=TV_I*pow;tv.userData.led.visible=pow<0.5;}
+  ctr.update();renderer.render(scene,cam);requestAnimationFrame(loop);};
+loop();
+}
+}
+</script>
+</body>
+</html>
