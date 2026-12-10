@@ -25,6 +25,39 @@ a{color:inherit}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<!-- metrika:start -->
+<script>
+(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();
+for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}
+k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=114994614','ym');
+ym(114994614,'init',{ssr:true,clickmap:true,referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true});
+document.addEventListener('DOMContentLoaded',function(){
+  var turned=false;
+  document.addEventListener('pointerdown',function(ev){
+    if(!turned&&ev.target&&ev.target.tagName==='CANVAS'){turned=true;ym(114994614,'reachGoal','model_rotate');}
+  },true);
+  document.addEventListener('click',function(ev){
+    var b=ev.target&&ev.target.closest&&ev.target.closest('button');
+    if(b){ym(114994614,'reachGoal','model_button',{button:(b.getAttribute('aria-label')||b.textContent||'').trim().slice(0,40)});}
+  },true);
+  var seen=false;try{seen=localStorage.getItem('m3d_cookie')==='1';}catch(e){}
+  if(seen)return;
+  var n=document.createElement('div');n.id='m3dCookie';
+  n.innerHTML='<span>Сайт считает посещения через Яндекс Метрику и использует для этого cookies.</span><button type="button">Понятно</button>';
+  document.body.appendChild(n);
+  n.querySelector('button').addEventListener('click',function(ev){ev.stopPropagation();try{localStorage.setItem('m3d_cookie','1');}catch(e){}n.remove();});
+});
+</script>
+<style>
+#m3dCookie{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;
+  max-width:calc(100% - 24px);padding:8px 8px 8px 14px;border-radius:12px;background:rgba(20,21,24,.86);border:1px solid rgba(255,255,255,.14);
+  color:#d8d6d1;font:13px/1.35 system-ui,sans-serif}
+#m3dCookie button{flex:none;min-height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#eceae6;font:inherit;cursor:pointer}
+#m3dCookie button:focus-visible{outline:2px solid #e2382b;outline-offset:2px}
+</style>
+<noscript><div><img src="https://mc.yandex.ru/watch/114994614" style="position:absolute;left:-9999px" alt=""></div></noscript>
+<!-- metrika:end -->
 </head>
 <body>
 
