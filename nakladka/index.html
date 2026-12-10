@@ -130,7 +130,8 @@ const head=new THREE.DirectionalLight(0xffffff,0.75);head.position.set(0.3,0.6,1
 const top=new THREE.DirectionalLight(0xffffff,0.25);top.position.set(0,1,0.3);scene.add(top);
 const scanMat=new THREE.MeshStandardMaterial({color:0x3aa64a,roughness:0.9,side:THREE.DoubleSide,transparent:true,opacity:0.3,depthWrite:false});
 const partMat=new THREE.MeshStandardMaterial({color:COLS[0][1],roughness:COLS[0][2],metalness:0.05,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
-const cmpMat=new THREE.MeshStandardMaterial({color:0xe2382b,roughness:0.6,side:THREE.DoubleSide,transparent:true,opacity:0.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+// второй вариант рисуется красным «позади» текущего: где формы совпадают — видна выбранная, где второй вариант выступает — красный
+const cmpMat=new THREE.MeshStandardMaterial({color:0xe2382b,roughness:0.55,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:3,polygonOffsetUnits:3});
 let scanMesh=null,home=null,cur=0,cmp=false,dirty=true;
 const parts=[null,null];
 const world=new THREE.Group();scene.add(world);   // скан: X вправо, Y вверх, Z к зрителю
@@ -148,7 +149,7 @@ const pr={scan:0,p0:0,p1:0};const showP=()=>{prog.style.width=(5+80*(pr.scan*0.8
 const hint=document.getElementById('hint');
 const show=()=>{
   parts.forEach((p,i)=>{if(!p)return;p.visible=(i===cur)||cmp;p.material=(i===cur)?partMat:cmpMat;p.renderOrder=(i===cur)?1:2;});
-  hint.style.display=cmp?'flex':'none';hint.querySelector('span').textContent='Красным — '+VARS[1-cur].name.toLowerCase();
+  hint.style.display=cmp?'flex':'none';hint.querySelector('span').textContent='Красным — где '+VARS[1-cur].name.toLowerCase()+' выступает за '+VARS[cur].name.toLowerCase();
   dirty=true;
 };
 const scanP=getBytes('scan.bin',(g,t)=>{pr.scan=g/t;showP();}).then(b=>{
