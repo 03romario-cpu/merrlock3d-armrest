@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Обвес Zeekr Merrlock3D</title>
+<style>
+/* VOICE: без слов, говорит сама машина
+   IDEA: примерочная: обвес на скане машины клиента, в её реальных цветах или как технический скан
+   PICTURE: Zeekr в матовой серой плёнке, красные суппорты, карбоновый обвес
+   COLOUR and TYPE: графитовый фон, плёнка, красный, карбон; режим скана — зелёный
+   LAYOUT: вьюер на весь экран, внизу панель: режим, иконки */
+:root{color-scheme:dark;--stage:#1b1c1f;--bar:rgba(20,21,24,.82);--line:rgba(255,255,255,.14);--ink:#eceae6;--red:#e2382b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--stage);color:var(--ink);overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#prog{position:fixed;left:0;top:0;height:3px;width:0;background:var(--red);transition:width .2s}
+#spin{position:fixed;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink);animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+#err{position:fixed;inset:0;display:none;place-items:center;font:15px system-ui,sans-serif;color:#c9c7c1;padding:24px;text-align:center}
+.bar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 14px;padding:10px 14px;border-radius:16px;background:var(--bar);border:1px solid var(--line);max-width:calc(100% - 24px)}
+.grp{display:flex;align-items:center;gap:8px}
+.sep{width:1px;height:28px;background:var(--line)}
+.ic{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.ic[aria-pressed=true]{background:var(--ink);color:#17181b}
+.ic svg{width:22px;height:22px}
+.mode{height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 14px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.mode[aria-pressed=true]{background:var(--ink);color:#17181b}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media(max-width:600px){.sep{display:none}.mode{padding:0 12px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<!-- metrika:start -->
+<script>
+(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();
+for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}
+k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=114994614','ym');
+ym(114994614,'init',{ssr:true,clickmap:true,referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true});
+document.addEventListener('DOMContentLoaded',function(){
+  var turned=false;
+  document.addEventListener('pointerdown',function(ev){
+    if(!turned&&ev.target&&ev.target.tagName==='CANVAS'){turned=true;ym(114994614,'reachGoal','model_rotate');}
+  },true);
+  document.addEventListener('click',function(ev){
+    var b=ev.target&&ev.target.closest&&ev.target.closest('button');
+    if(b){ym(114994614,'reachGoal','model_button',{button:(b.getAttribute('aria-label')||b.textContent||'').trim().slice(0,40)});}
+  },true);
+  var seen=false;try{seen=localStorage.getItem('m3d_cookie')==='1';}catch(e){}
+  if(seen)return;
+  var n=document.createElement('div');n.id='m3dCookie';
+  n.innerHTML='<span>Сайт считает посещения через Яндекс Метрику и использует для этого cookies.</span><button type="button">Понятно</button>';
+  document.body.appendChild(n);
+  n.querySelector('button').addEventListener('click',function(ev){ev.stopPropagation();try{localStorage.setItem('m3d_cookie','1');}catch(e){}n.remove();});
+});
+</script>
+<style>
+#m3dCookie{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;
+  max-width:calc(100% - 24px);padding:8px 8px 8px 14px;border-radius:12px;background:rgba(20,21,24,.86);border:1px solid rgba(255,255,255,.14);
+  color:#d8d6d1;font:13px/1.35 system-ui,sans-serif}
+#m3dCookie button{flex:none;min-height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#eceae6;font:inherit;cursor:pointer}
+#m3dCookie button:focus-visible{outline:2px solid #e2382b;outline-offset:2px}
+</style>
+<noscript><div><img src="https://mc.yandex.ru/watch/114994614" style="position:absolute;left:-9999px" alt=""></div></noscript>
+<!-- metrika:end -->
+</head>
+<body>
+<div id="stage"></div>
+<div id="prog"></div>
+<div id="spin" aria-label="Загрузка"></div>
+<div id="err">3D-модель не загрузилась. Обновите страницу.</div>
+<div class="bar">
+  <div class="grp" id="modes" role="group" aria-label="Режим показа">
+    <button class="mode" id="mColor" data-m="color" aria-pressed="true" aria-label="В цвете">В цвете</button>
+    <button class="mode" id="mScan" data-m="scan" aria-pressed="false" aria-label="Без цвета">Без цвета</button>
+  </div>
+  <span class="sep"></span>
+  <div class="grp">
+    <button class="ic" id="bScan" aria-pressed="true" aria-label="Машина" title="Показать или скрыть машину"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15v-3l2-4h10l4 4h2v3"/><circle cx="7.5" cy="15.5" r="2"/><circle cx="16.5" cy="15.5" r="2"/></svg></button>
+    <button class="ic" id="bGhost" aria-pressed="false" aria-label="Прозрачная машина" title="Прозрачная машина"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2.5"/></svg></button>
+    <button class="ic" id="bReset" aria-label="Сбросить вид" title="Сбросить вид"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const FILES=[['body','body.bin',0.5],['tire','wheels_tire.bin',0.08],['rim','wheels_rim.bin',0.15],['cal','wheels_cal.bin',0.02],['kit','kit.bin',0.07]];
+const prog=document.getElementById('prog'),spin=document.getElementById('spin');
+const fail=e=>{console.error(e);spin.remove();document.getElementById('err').style.display='grid';};
+async function getBytes(url,onp){
+  const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);
+  const total=+r.headers.get('Content-Length')||0;
+  if(!r.body||!total){const b=new Uint8Array(await r.arrayBuffer());onp(1);return b;}
+  const rd=r.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp(got/total);}
+  const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length;}return out;
+}
+const decodeBin=b=>{const dv=new DataView(b.buffer);const nv=dv.getUint32(0,true),nt=dv.getUint32(4,true);
+  const mn=[0,1,2].map(i=>dv.getFloat32(8+i*4,true)),mx=[0,1,2].map(i=>dv.getFloat32(20+i*4,true));
+  const q=new Uint16Array(b.buffer,32,nv*3);const pos=new Float32Array(nv*3);
+  for(let i=0;i<nv*3;i++){const a=i%3;pos[i]=mn[a]+q[i]/65535*(mx[a]-mn[a]);}
+  let off=32+nv*6;off+=(4-off%4)%4;const idx=new Uint32Array(b.buffer,off,nt*3);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();return g;};
+// карбон 2×2 твил: текстура рисуется в canvas, на деталь ложится трипланарно (у сетки нет развёртки)
+function carbonTexture(){
+  const S=256,N=8,T=S/N,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+    const warp=((i+j)%4)<2;const g=warp?x.createLinearGradient(i*T,0,i*T+T,0):x.createLinearGradient(0,j*T,0,j*T+T);
+    g.addColorStop(0,'#060708');g.addColorStop(0.5,warp?'#55585e':'#3c3f44');g.addColorStop(1,'#060708');
+    x.fillStyle=g;x.fillRect(i*T,j*T,T,T);
+    x.fillStyle='rgba(255,255,255,0.035)';for(let k=1;k<4;k++){if(warp)x.fillRect(i*T+k*T/4,j*T,1,T);else x.fillRect(i*T,j*T+k*T/4,T,1);}
+  }
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;
+}
+function triplanar(mat,tex,scale){
+  mat.onBeforeCompile=sh=>{
+    sh.uniforms.cMap={value:tex};sh.uniforms.cScale={value:scale};
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vTp;varying vec3 vTn;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvTp=transformed;vTn=objectNormal;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D cMap;uniform float cScale;varying vec3 vTp;varying vec3 vTn;')
+      .replace('#include <map_fragment>','vec3 bw=pow(abs(normalize(vTn)),vec3(4.0));bw/=(bw.x+bw.y+bw.z);\nvec3 cx=texture2D(cMap,vTp.yz*cScale).rgb*bw.x+texture2D(cMap,vTp.xz*cScale).rgb*bw.y+texture2D(cMap,vTp.xy*cScale).rgb*bw.z;\ndiffuseColor.rgb*=pow(cx,vec3(2.2));');
+  };
+}
+if(!window.THREE){fail('libs');}
+else{
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.setClearColor(0x1b1c1f);
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+// мягкая «студия» для отражений: светлый потолок, тёмный пол, две световые панели
+{const es=new THREE.Scene();
+ const sg=new THREE.SphereGeometry(50,32,16);const col=[];const pa=sg.attributes.position;
+ for(let i=0;i<pa.count;i++){const y=pa.getY(i)/50;const v=y>0?0.14+0.36*y:0.03+0.06*(1+y);col.push(v,v,v*1.02);}
+ sg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+ es.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+ const pm=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});
+ const p1=new THREE.Mesh(new THREE.PlaneGeometry(40,8),pm);p1.position.set(0,30,0);p1.rotation.x=Math.PI/2;es.add(p1);
+ const p2=new THREE.Mesh(new THREE.PlaneGeometry(10,24),pm);p2.position.set(-40,10,20);p2.lookAt(0,0,0);es.add(p2);
+ const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(es,0.02).texture;pmrem.dispose();}
+const cam=new THREE.PerspectiveCamera(32,1,10,60000);scene.add(cam);
+const ctr=new THREE.OrbitControls(cam,renderer.domElement);ctr.enableDamping=true;ctr.screenSpacePanning=true;
+const hemi=new THREE.HemisphereLight(0xffffff,0x40444a,0.22);scene.add(hemi);
+const head=new THREE.DirectionalLight(0xffffff,0.42);head.position.set(0.3,0.6,1);cam.add(head);
+const top=new THREE.DirectionalLight(0xffffff,0.3);top.position.set(-0.3,1,0.4);scene.add(top);
+const scanMat=new THREE.MeshStandardMaterial({color:0x3aa64a,roughness:0.9,side:THREE.DoubleSide,transparent:true,opacity:0.3,depthWrite:false,envMapIntensity:0.3});
+const greyMat=new THREE.MeshStandardMaterial({color:0x7d8087,roughness:0.45,metalness:0.05,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+const film=new THREE.MeshStandardMaterial({color:0x5a5d62,roughness:0.66,metalness:0.12,side:THREE.DoubleSide,envMapIntensity:0.45});
+const tireM=new THREE.MeshStandardMaterial({color:0x151618,roughness:0.92,metalness:0,side:THREE.DoubleSide,envMapIntensity:0.3});
+const rimM=new THREE.MeshStandardMaterial({color:0x3c3f44,roughness:0.32,metalness:0.7,side:THREE.DoubleSide});
+const calM=new THREE.MeshPhysicalMaterial({color:0xc4160f,roughness:0.35,metalness:0.05,clearcoat:1,clearcoatRoughness:0.12,side:THREE.DoubleSide});
+const carbon=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:0.5,metalness:0,clearcoat:0.85,clearcoatRoughness:0.08,envMapIntensity:0.4,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+[scanMat,greyMat,film,tireM,rimM,calM].forEach(m=>m.color.convertSRGBToLinear());
+const ctex=carbonTexture();triplanar(carbon,ctex,1/40);
+const COLOR={body:film,tire:tireM,rim:rimM,cal:calM,kit:carbon};
+const SCAN={body:scanMat,tire:scanMat,rim:scanMat,cal:scanMat,kit:greyMat};
+const CAR=['body','tire','rim','cal'];
+const world=new THREE.Group();world.rotation.x=-Math.PI/2;scene.add(world);   // скан: Z вверх → Y вверх
+const M={};let mode='color',ghost=false,showCar=true,home=null,dirty=true;
+const apply=()=>{
+  for(const k in M){M[k].material=(mode==='color'?COLOR:SCAN)[k];M[k].visible=(k==='kit')||showCar;}
+  for(const m of [film,tireM,rimM,calM]){m.transparent=ghost;m.opacity=ghost?0.28:1;m.depthWrite=!ghost;m.needsUpdate=true;}
+  scanMat.opacity=ghost?0.18:0.3;M.kit&&(M.kit.renderOrder=ghost?2:0);dirty=true;
+};
+const fit=()=>{
+  const box=new THREE.Box3();(M.body?[M.body]:Object.values(M)).forEach(m=>box.expandByObject(m));
+  const c=box.getCenter(new THREE.Vector3());const s=box.getSize(new THREE.Vector3()).length();
+  const k=Math.max(1,1.4/(innerWidth/innerHeight));const d=s*1.2*k;
+  home={pos:new THREE.Vector3(c.x+d*0.72,c.y+d*0.3,c.z+d*0.62),tgt:c.clone().add(new THREE.Vector3(0,-s*0.03,0))};
+  ctr.minDistance=s*0.08;ctr.maxDistance=s*5;cam.near=s*0.002;cam.far=s*20;cam.updateProjectionMatrix();
+};
+const resetView=()=>{if(!home)return;cam.position.copy(home.pos);ctr.target.copy(home.tgt);ctr.update();dirty=true;};
+const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true;};
+new ResizeObserver(size).observe(stage);size();
+const pr={};const showP=()=>{let t=0;for(const [k,,w] of FILES)t+=(pr[k]||0)*w;prog.style.width=(5+90*t)+'%';};
+Promise.all(FILES.map(([k,f])=>getBytes(f,v=>{pr[k]=v;showP();}).then(b=>{
+  M[k]=new THREE.Mesh(decodeBin(b),COLOR[k]);world.add(M[k]);world.updateMatrixWorld(true);apply();
+  if(k==='body'){fit();resetView();}
+}))).then(()=>{if(!home){fit();resetView();}prog.style.width='100%';setTimeout(()=>prog.remove(),400);spin.remove();}).catch(fail);
+const modes=document.getElementById('modes');
+[...modes.querySelectorAll('.mode')].forEach(b=>b.addEventListener('click',()=>{
+  mode=b.dataset.m;modes.querySelectorAll('.mode').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));apply();
+}));
+const bScan=document.getElementById('bScan'),bGhost=document.getElementById('bGhost');
+bScan.addEventListener('click',()=>{showCar=!showCar;bScan.setAttribute('aria-pressed',String(showCar));apply();});
+bGhost.addEventListener('click',()=>{ghost=!ghost;bGhost.setAttribute('aria-pressed',String(ghost));apply();});
+document.getElementById('bReset').addEventListener('click',()=>{fit();resetView();});
+// рисуем только когда что-то меняется — чтобы ноутбук не шумел
+ctr.addEventListener('change',()=>{dirty=true;});
+const loop=()=>{ctr.update();if(dirty){renderer.render(scene,cam);dirty=false;}requestAnimationFrame(loop);};
+loop();
+}
+}
+</script>
+</body>
+</html>
