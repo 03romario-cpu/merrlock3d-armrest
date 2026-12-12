@@ -81,7 +81,8 @@ document.addEventListener('DOMContentLoaded',function(){
   <div class="grp" id="vars" role="group" aria-label="Вариант накладки">
     <button class="var" data-v="0" aria-pressed="true" aria-label="Вариант 1">Вариант 1</button>
     <button class="var" data-v="1" aria-pressed="false" aria-label="Вариант 2">Вариант 2</button>
-    <button class="ic" id="bCmp" aria-pressed="false" aria-label="Сравнить варианты" title="Показать второй вариант красным поверх"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="11" height="12" rx="2"/><rect x="10" y="6" width="11" height="12" rx="2" stroke-dasharray="2 2.5"/></svg></button>
+    <button class="var" data-v="2" aria-pressed="false" aria-label="Вариант 3">Вариант 3</button>
+    <button class="ic" id="bCmp" aria-pressed="false" aria-label="Сравнить варианты" title="Сравнить с предыдущим вариантом"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="11" height="12" rx="2"/><rect x="10" y="6" width="11" height="12" rx="2" stroke-dasharray="2 2.5"/></svg></button>
   </div>
   <span class="sep"></span>
   <div class="grp">
@@ -98,7 +99,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
-const VARS=[{name:'Вариант 1',file:'v1.bin'},{name:'Вариант 2',file:'v2.bin'}];
+const VARS=[{name:'Вариант 1',file:'v1.bin'},{name:'Вариант 2',file:'v2.bin'},{name:'Вариант 3',file:'v5.bin'}];
 const COLS=[['графит, как на фото','#4b4e56',0.62],['бежевая кожа, как на фото','#d8c7b7',0.7],['чёрный','#26272a',0.55],['серый грунт','#8d9097',0.45]];
 const prog=document.getElementById('prog'),spin=document.getElementById('spin');
 const fail=e=>{console.error(e);spin.remove();document.getElementById('err').style.display='grid';};
@@ -132,8 +133,8 @@ const scanMat=new THREE.MeshStandardMaterial({color:0x3aa64a,roughness:0.9,side:
 const partMat=new THREE.MeshStandardMaterial({color:COLS[0][1],roughness:COLS[0][2],metalness:0.05,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
 // второй вариант рисуется красным «позади» текущего: где формы совпадают — видна выбранная, где второй вариант выступает — красный
 const cmpMat=new THREE.MeshStandardMaterial({color:0xe2382b,roughness:0.55,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:3,polygonOffsetUnits:3});
-let scanMesh=null,home=null,cur=0,cmp=false,dirty=true;
-const parts=[null,null];
+let scanMesh=null,home=null,cur=0,prev=1,cmp=false,dirty=true;   // prev — с каким вариантом сравнивать: последний просмотренный
+const parts=VARS.map(()=>null);
 const world=new THREE.Group();scene.add(world);   // скан: X вправо, Y вверх, Z к зрителю
 const fit=()=>{
   const box=new THREE.Box3();parts.forEach(p=>p&&box.expandByObject(p));if(box.isEmpty()&&scanMesh)box.setFromObject(scanMesh);
@@ -145,11 +146,11 @@ const fit=()=>{
 const resetView=()=>{if(!home)return;cam.position.copy(home.pos);ctr.target.copy(home.tgt);ctr.update();dirty=true;};
 const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true;};
 new ResizeObserver(size).observe(stage);size();
-const pr={scan:0,p0:0,p1:0};const showP=()=>{prog.style.width=(5+80*(pr.scan*0.8+pr.p0*0.1+pr.p1*0.1))+'%';};
+const pr={scan:0};const showP=()=>{let t=pr.scan*0.8;VARS.forEach((v,i)=>t+=(pr['p'+i]||0)*0.2/VARS.length);prog.style.width=(5+80*t)+'%';};
 const hint=document.getElementById('hint');
 const show=()=>{
-  parts.forEach((p,i)=>{if(!p)return;p.visible=(i===cur)||cmp;p.material=(i===cur)?partMat:cmpMat;p.renderOrder=(i===cur)?1:2;});
-  hint.style.display=cmp?'flex':'none';hint.querySelector('span').textContent='Красным — где '+VARS[1-cur].name.toLowerCase()+' выступает за '+VARS[cur].name.toLowerCase();
+  parts.forEach((p,i)=>{if(!p)return;p.visible=(i===cur)||(cmp&&i===prev);p.material=(i===cur)?partMat:cmpMat;p.renderOrder=(i===cur)?1:2;});
+  hint.style.display=cmp?'flex':'none';hint.querySelector('span').textContent='Красным — где '+VARS[prev].name.toLowerCase()+' выступает за '+VARS[cur].name.toLowerCase();
   dirty=true;
 };
 const scanP=getBytes('scan.bin',(g,t)=>{pr.scan=g/t;showP();}).then(b=>{
@@ -161,7 +162,7 @@ const partPs=VARS.map((v,i)=>getBytes(v.file,(g,t)=>{pr['p'+i]=g/t;showP();}).th
 Promise.all([scanP,...partPs]).then(()=>{prog.style.width='100%';setTimeout(()=>prog.remove(),400);spin.remove();}).catch(fail);
 const vars=document.getElementById('vars');
 [...vars.querySelectorAll('.var')].forEach(b=>b.addEventListener('click',()=>{
-  cur=+b.dataset.v;vars.querySelectorAll('.var').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));show();
+  const v=+b.dataset.v;if(v!==cur){prev=cur;cur=v;}vars.querySelectorAll('.var').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));show();
 }));
 const bCmp=document.getElementById('bCmp');
 bCmp.addEventListener('click',()=>{cmp=!cmp;bCmp.setAttribute('aria-pressed',String(cmp));show();});
