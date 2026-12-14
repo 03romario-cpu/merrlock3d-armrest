@@ -23,6 +23,7 @@ html,body{margin:0;height:100%;background:var(--stage);color:var(--ink);overflow
 .card{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));max-width:min(360px,calc(100% - 24px));padding:12px 14px;border-radius:14px;background:var(--bar);border:1px solid var(--line);font-size:14px;line-height:1.4}
 .card b{display:block;font-size:18px;font-variant-numeric:tabular-nums;margin-top:2px}
 .card .k{color:var(--sub);font-size:13px}
+body:has(#m3dCookie) .card{top:max(84px,env(safe-area-inset-top))}
 #tip{margin-top:8px;color:var(--sub);font-size:13px;display:none}
 #last{margin-top:8px;font-variant-numeric:tabular-nums;display:none}
 .lbl{position:fixed;left:0;top:0;transform:translate(-50%,-50%);padding:3px 8px;border-radius:8px;background:rgba(20,21,24,.9);border:1px solid var(--red);color:#fff;font:600 13px system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
@@ -148,7 +149,7 @@ const world=new THREE.Group();world.matrixAutoUpdate=false;
 scene.add(world);
 let scanMesh=null,partMesh=null,home=null,dirty=true;
 const resetView=()=>{if(!home)return;cam.position.copy(home.pos);ctr.target.copy(home.tgt);ctr.update();dirty=true;};
-const fit=()=>{const d=FRAME.EXT[0]*1.25*Math.max(1,1.1/(innerWidth/innerHeight));home={pos:new THREE.Vector3(d*0.16,d*0.14,d),tgt:new THREE.Vector3(0,0,0)};ctr.minDistance=8;ctr.maxDistance=FRAME.EXT[0]*6;};
+const fit=()=>{const t=Math.tan(THREE.MathUtils.degToRad(cam.fov/2)),asp=stage.clientWidth/stage.clientHeight;const d=Math.max(FRAME.EXT[0]*0.62/(t*asp),FRAME.EXT[0]*0.35/t);home={pos:new THREE.Vector3(d*0.16,d*0.14,d),tgt:new THREE.Vector3(0,0,0)};ctr.minDistance=8;ctr.maxDistance=FRAME.EXT[0]*6;};
 const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true;};
 new ResizeObserver(size).observe(stage);size();
 const pr={s:0,p:0};const showP=()=>{prog.style.width=(5+90*(pr.s*0.95+pr.p*0.05))+'%';};
