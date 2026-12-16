@@ -7,7 +7,7 @@
 <style>
 /* VOICE: коротко, по делу, цифры в миллиметрах
    IDEA: деталь на скане, ничего лишнего
-   PICTURE: боковая вставка на скане крыла
+   PICTURE: боковая вставка в чёрном глянце на белом скане крыла
    COLOUR and TYPE: графитовый фон, зелёный скан, серая деталь, красные размеры
    LAYOUT: вьюер на весь экран, сверху карточка с габаритами и подсказкой, внизу панель */
 :root{color-scheme:dark;--stage:#1b1c1f;--bar:rgba(20,21,24,.86);--line:rgba(255,255,255,.14);--ink:#eceae6;--sub:#b9b7b1;--red:#e2382b}
@@ -90,17 +90,17 @@ document.addEventListener('DOMContentLoaded',function(){
   <span class="sep"></span>
   <div class="grp">
     <button class="ic" id="bScan" aria-pressed="true" aria-label="Скан" title="Скан"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></button>
-    <button class="ic" id="bGhost" aria-pressed="true" aria-label="Прозрачный скан" title="Прозрачный скан"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2.5"/></svg></button>
+    <button class="ic" id="bGhost" aria-pressed="false" aria-label="Прозрачный скан" title="Прозрачный скан"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2.5"/></svg></button>
     <button class="ic" id="bReset" aria-label="Сбросить вид" title="Сбросить вид"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TrackballControls.js"></script>
 <script>
 {
 // система координат детали: L — вдоль детали, H — вверх, O — наружу от крыла; EXT — габаритный параллелепипед, мм
-const FRAME={center:[-17.1856111,27.0256777,-17.3061594],L:[0.0000000,0.9994895,0.0319503],H:[0.0000000,-0.0319503,0.9994895],O:[1.0000000,0.0000000,-0.0000000],EXT:[296.35,131.33,31.59]};
+const FRAME={center:[-14.8822672,27.2511212,-17.1816926],L:[0.0000000,0.9994895,0.0319503],H:[0.0000000,-0.0319503,0.9994895],O:[1.0000000,0.0000000,-0.0000000],EXT:[296.81,131.56,36.22]};
 const fmt=v=>v.toFixed(1).replace('.',',');
 const prog=document.getElementById('prog'),spin=document.getElementById('spin');
 const fail=e=>{console.error(e);spin.remove();document.getElementById('err').style.display='grid';};
@@ -126,12 +126,22 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.setClearCol
 stage.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(35,1,1,40000);scene.add(cam);
-const ctr=new THREE.OrbitControls(cam,renderer.domElement);ctr.enableDamping=true;ctr.screenSpacePanning=true;ctr.rotateSpeed=0.6;ctr.dampingFactor=0.1;ctr.zoomSpeed=0.8;
+// трекбол: крутится во все стороны без ограничений, через верх и низ тоже
+const ctr=new THREE.TrackballControls(cam,renderer.domElement);ctr.rotateSpeed=2.5;ctr.zoomSpeed=1.0;ctr.panSpeed=0.6;ctr.staticMoving=true;
 scene.add(new THREE.HemisphereLight(0xffffff,0x40444a,0.55));
 const head=new THREE.DirectionalLight(0xffffff,0.75);head.position.set(0.3,0.6,1);cam.add(head);
 const top=new THREE.DirectionalLight(0xffffff,0.25);top.position.set(0,1,0.3);scene.add(top);
-const scanMat=new THREE.MeshStandardMaterial({color:0x3aa64a,roughness:0.9,side:THREE.DoubleSide,transparent:true,opacity:0.3,depthWrite:false});
-const partMat=new THREE.MeshStandardMaterial({color:0x8d9097,roughness:0.45,metalness:0.05,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;
+// мягкая «студия» для отражений: светлый потолок, тёмный пол, две световые полосы — чтобы глянец блестел
+{const es=new THREE.Scene();const sg=new THREE.SphereGeometry(50,32,16);const col=[];const pa=sg.attributes.position;
+ for(let i=0;i<pa.count;i++){const y=pa.getY(i)/50;const v=y>0?0.18+0.45*y:0.04+0.07*(1+y);col.push(v,v,v);}
+ sg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));es.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+ const pm=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});
+ const p1=new THREE.Mesh(new THREE.PlaneGeometry(40,6),pm);p1.position.set(0,30,0);p1.rotation.x=Math.PI/2;es.add(p1);
+ const p2=new THREE.Mesh(new THREE.PlaneGeometry(8,26),pm);p2.position.set(-38,8,24);p2.lookAt(0,0,0);es.add(p2);
+ const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(es,0.02).texture;pmrem.dispose();}
+const scanMat=new THREE.MeshStandardMaterial({color:new THREE.Color(0xecebe7).convertSRGBToLinear(),roughness:0.8,metalness:0,side:THREE.DoubleSide,envMapIntensity:0.5});
+const partMat=new THREE.MeshPhysicalMaterial({color:new THREE.Color(0x0b0b0c).convertSRGBToLinear(),roughness:0.22,metalness:0,clearcoat:1,clearcoatRoughness:0.04,envMapIntensity:1.1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
 // мир = поворот скана в систему детали: деталь вдоль X, верх по Y, лицо к зрителю (Z). Расстояния не меняются.
 const world=new THREE.Group();world.matrixAutoUpdate=false;
 {const [L,H,O,c]=[FRAME.L,FRAME.H,FRAME.O,FRAME.center];const m=new THREE.Matrix4().set(
@@ -141,9 +151,9 @@ const world=new THREE.Group();world.matrixAutoUpdate=false;
   0,0,0,1);world.matrix.copy(m);}
 scene.add(world);
 let scanMesh=null,partMesh=null,home=null,dirty=true;
-const resetView=()=>{if(!home)return;cam.position.copy(home.pos);ctr.target.copy(home.tgt);ctr.update();dirty=true;};
+const resetView=()=>{if(!home)return;cam.up.set(0,1,0);cam.position.copy(home.pos);ctr.target.copy(home.tgt);ctr.update();dirty=true;};
 const fit=()=>{const t=Math.tan(THREE.MathUtils.degToRad(cam.fov/2)),asp=stage.clientWidth/stage.clientHeight;const d=1.3*Math.max(FRAME.EXT[0]*0.62/(t*asp),FRAME.EXT[1]*0.8/t,FRAME.EXT[0]*0.35/t);home={pos:new THREE.Vector3(d*0.16,d*0.14,d),tgt:new THREE.Vector3(0,0,0)};ctr.minDistance=8;ctr.maxDistance=FRAME.EXT[0]*6;};
-const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true;};
+const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();ctr.handleResize();dirty=true;};
 new ResizeObserver(size).observe(stage);size();
 const pr={s:0,p:0};const showP=()=>{prog.style.width=(5+90*(pr.s*0.95+pr.p*0.05))+'%';};
 // ---- надписи-размеры поверх 3D ----
@@ -199,11 +209,12 @@ bRuler&&bRuler.addEventListener('click',()=>{measuring=!measuring;bRuler.setAttr
 
 const bScan=document.getElementById('bScan'),bGhost=document.getElementById('bGhost');
 bScan.addEventListener('click',()=>{const on=bScan.getAttribute('aria-pressed')!=='true';bScan.setAttribute('aria-pressed',String(on));if(scanMesh)scanMesh.visible=on;dirty=true;});
-bGhost.addEventListener('click',()=>{const on=bGhost.getAttribute('aria-pressed')!=='true';bGhost.setAttribute('aria-pressed',String(on));scanMat.transparent=on;scanMat.opacity=on?0.3:1;scanMat.depthWrite=!on;scanMat.needsUpdate=true;dirty=true;});
+bGhost.addEventListener('click',()=>{const on=bGhost.getAttribute('aria-pressed')!=='true';bGhost.setAttribute('aria-pressed',String(on));scanMat.transparent=on;scanMat.opacity=on?0.35:1;scanMat.depthWrite=!on;scanMat.needsUpdate=true;dirty=true;});
 // готовые виды: прямо, в профиль (вдоль детали, видно насколько выступает), сверху; переезд камеры плавный
 let tween=null;
 const goView=k=>{fit();const t=Math.tan(THREE.MathUtils.degToRad(cam.fov/2));const d=1.5*FRAME.EXT[1]*0.8/t;
   const to={front:home.pos.clone(),side:new THREE.Vector3(d,0,d*0.02),top:new THREE.Vector3(0,d,d*0.02)}[k];
+  cam.up.set(0,k==='top'?0:1,k==='top'?-1:0);
   document.querySelectorAll('#views .tx').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.view===k)));
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(still){cam.position.copy(to);ctr.target.set(0,0,0);ctr.update();dirty=true;return;}
