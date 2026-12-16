@@ -6,8 +6,8 @@
 <title>Боковая вставка BMW Alpina Merrlock3D</title>
 <style>
 /* VOICE: коротко, по делу, цифры в миллиметрах
-   IDEA: деталь на скане и её габариты, без лишних инструментов
-   PICTURE: боковая вставка на скане крыла, рамка габаритов с подписями
+   IDEA: деталь на скане, ничего лишнего
+   PICTURE: боковая вставка на скане крыла
    COLOUR and TYPE: графитовый фон, зелёный скан, серая деталь, красные размеры
    LAYOUT: вьюер на весь экран, сверху карточка с габаритами и подсказкой, внизу панель */
 :root{color-scheme:dark;--stage:#1b1c1f;--bar:rgba(20,21,24,.86);--line:rgba(255,255,255,.14);--ink:#eceae6;--sub:#b9b7b1;--red:#e2382b}
@@ -81,15 +81,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="spin" aria-label="Загрузка"></div>
 <div id="err">3D-модель не загрузилась. Обновите страницу.</div>
 <div id="labels"></div>
-<div class="card" aria-live="polite">
-  <div class="k">Габариты детали, длина × высота × глубина</div>
-  <b id="dims">—</b>
-</div>
 <div class="bar">
-  <div class="grp">
-    <button class="tx" id="bDims" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="8" rx="1"/><path d="M4 4v2M20 4v2M4 5h16"/></svg>Габариты</button>
-  </div>
-  <span class="sep"></span>
   <div class="grp">
     <button class="ic" id="bScan" aria-pressed="true" aria-label="Скан" title="Скан"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></button>
     <button class="ic" id="bGhost" aria-pressed="true" aria-label="Прозрачный скан" title="Прозрачный скан"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2.5"/></svg></button>
@@ -122,14 +114,13 @@ const decodeBin=b=>{const dv=new DataView(b.buffer);const nv=dv.getUint32(0,true
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();g.computeBoundingSphere();return g;};
 if(!window.THREE){fail('libs');}
 else{
-document.getElementById('dims').textContent=FRAME.EXT.map(fmt).join(' × ')+' мм';
 const stage=document.getElementById('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.setClearColor(0x1b1c1f);
 stage.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(35,1,1,40000);scene.add(cam);
-const ctr=new THREE.OrbitControls(cam,renderer.domElement);ctr.enableDamping=true;ctr.screenSpacePanning=true;
+const ctr=new THREE.OrbitControls(cam,renderer.domElement);ctr.enableDamping=true;ctr.screenSpacePanning=true;ctr.rotateSpeed=0.6;ctr.dampingFactor=0.1;ctr.zoomSpeed=0.8;
 scene.add(new THREE.HemisphereLight(0xffffff,0x40444a,0.55));
 const head=new THREE.DirectionalLight(0xffffff,0.75);head.position.set(0.3,0.6,1);cam.add(head);
 const top=new THREE.DirectionalLight(0xffffff,0.25);top.position.set(0,1,0.3);scene.add(top);
@@ -157,15 +148,6 @@ const placeLabels=()=>{const w=stage.clientWidth,h=stage.clientHeight;for(const 
   if(L.hidden){L.el.style.display='none';continue;}
   v.copy(L.pos).project(cam);const vis=v.z<1&&Math.abs(v.x)<1.2&&Math.abs(v.y)<1.2;L.el.style.display=vis?'block':'none';
   if(vis)L.el.style.transform=`translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px) translate(-50%,-50%)`;}};
-// ---- габаритный параллелепипед ----
-const dimsGroup=new THREE.Group();scene.add(dimsGroup);
-{const [a,b,c]=FRAME.EXT.map(x=>x/2);
- const box=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(a*2,b*2,c*2)),new THREE.LineBasicMaterial({color:0xeceae6,transparent:true,opacity:0.55,depthTest:false}));
- box.renderOrder=5;dimsGroup.add(box);
- const lab=(p,t)=>{const L=addLabel(new THREE.Vector3(...p),t,'dim');return L;};
- dimsGroup.userData.labels=[lab([0,b+9,c],'длина '+fmt(FRAME.EXT[0])+' мм'),lab([a+4,0,c],'высота '+fmt(FRAME.EXT[1])+' мм'),lab([a+4,-b,0],'глубина '+fmt(FRAME.EXT[2])+' мм')];
- for(const L of dimsGroup.userData.labels)L.el.style.transform='translate(-50%,-50%)';}
-const setDims=on=>{dimsGroup.visible=on;for(const L of dimsGroup.userData.labels)L.hidden=!on;dirty=true;};
 // ---- линейка ----
 const lineMat=new THREE.LineBasicMaterial({color:0xe2382b,depthTest:false});
 const dotMat=new THREE.PointsMaterial({color:0xe2382b,size:9,sizeAttenuation:false,depthTest:false});
@@ -207,13 +189,12 @@ Promise.all([
 // ---- кнопки ----
 const bRuler=document.getElementById('bRuler'),bDims=document.getElementById('bDims');
 bRuler&&bRuler.addEventListener('click',()=>{measuring=!measuring;bRuler.setAttribute('aria-pressed',String(measuring));stage.classList.toggle('measure',measuring);tipEl.style.display=measuring?'block':'none';if(!measuring&&pending){meas.remove(pending.dot);pending=null;dirty=true;}});
-bDims.addEventListener('click',()=>{const on=bDims.getAttribute('aria-pressed')!=='true';bDims.setAttribute('aria-pressed',String(on));setDims(on);});
+
 
 const bScan=document.getElementById('bScan'),bGhost=document.getElementById('bGhost');
 bScan.addEventListener('click',()=>{const on=bScan.getAttribute('aria-pressed')!=='true';bScan.setAttribute('aria-pressed',String(on));if(scanMesh)scanMesh.visible=on;dirty=true;});
 bGhost.addEventListener('click',()=>{const on=bGhost.getAttribute('aria-pressed')!=='true';bGhost.setAttribute('aria-pressed',String(on));scanMat.transparent=on;scanMat.opacity=on?0.3:1;scanMat.depthWrite=!on;scanMat.needsUpdate=true;dirty=true;});
 document.getElementById('bReset').addEventListener('click',()=>{fit();resetView();});
-setDims(true);
 // рисуем только когда что-то меняется — чтобы ноутбук не шумел
 ctr.addEventListener('change',()=>{dirty=true;});
 const loop=()=>{ctr.update();if(dirty){renderer.render(scene,cam);placeLabels();dirty=false;}requestAnimationFrame(loop);};
