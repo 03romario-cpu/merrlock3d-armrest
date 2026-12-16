@@ -82,6 +82,12 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="err">3D-модель не загрузилась. Обновите страницу.</div>
 <div id="labels"></div>
 <div class="bar">
+  <div class="grp" id="views" role="group" aria-label="Вид">
+    <button class="tx" data-view="front" aria-pressed="true">Прямо</button>
+    <button class="tx" data-view="side" aria-pressed="false">Профиль</button>
+    <button class="tx" data-view="top" aria-pressed="false">Сверху</button>
+  </div>
+  <span class="sep"></span>
   <div class="grp">
     <button class="ic" id="bScan" aria-pressed="true" aria-label="Скан" title="Скан"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></button>
     <button class="ic" id="bGhost" aria-pressed="true" aria-label="Прозрачный скан" title="Прозрачный скан"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2.5"/></svg></button>
@@ -194,10 +200,20 @@ bRuler&&bRuler.addEventListener('click',()=>{measuring=!measuring;bRuler.setAttr
 const bScan=document.getElementById('bScan'),bGhost=document.getElementById('bGhost');
 bScan.addEventListener('click',()=>{const on=bScan.getAttribute('aria-pressed')!=='true';bScan.setAttribute('aria-pressed',String(on));if(scanMesh)scanMesh.visible=on;dirty=true;});
 bGhost.addEventListener('click',()=>{const on=bGhost.getAttribute('aria-pressed')!=='true';bGhost.setAttribute('aria-pressed',String(on));scanMat.transparent=on;scanMat.opacity=on?0.3:1;scanMat.depthWrite=!on;scanMat.needsUpdate=true;dirty=true;});
-document.getElementById('bReset').addEventListener('click',()=>{fit();resetView();});
+// готовые виды: прямо, в профиль (вдоль детали, видно насколько выступает), сверху; переезд камеры плавный
+let tween=null;
+const goView=k=>{fit();const t=Math.tan(THREE.MathUtils.degToRad(cam.fov/2));const d=1.5*FRAME.EXT[1]*0.8/t;
+  const to={front:home.pos.clone(),side:new THREE.Vector3(d,0,d*0.02),top:new THREE.Vector3(0,d,d*0.02)}[k];
+  document.querySelectorAll('#views .tx').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.view===k)));
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(still){cam.position.copy(to);ctr.target.set(0,0,0);ctr.update();dirty=true;return;}
+  tween={from:cam.position.clone(),fromT:ctr.target.clone(),to,t0:performance.now()};};
+document.querySelectorAll('#views .tx').forEach(b=>b.addEventListener('click',()=>goView(b.dataset.view)));
+renderer.domElement.addEventListener('pointerdown',()=>{tween=null;});
+document.getElementById('bReset').addEventListener('click',()=>goView('front'));
 // рисуем только когда что-то меняется — чтобы ноутбук не шумел
 ctr.addEventListener('change',()=>{dirty=true;});
-const loop=()=>{ctr.update();if(dirty){renderer.render(scene,cam);placeLabels();dirty=false;}requestAnimationFrame(loop);};
+const loop=()=>{if(tween){const k=Math.min(1,(performance.now()-tween.t0)/450),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;cam.position.lerpVectors(tween.from,tween.to,e);ctr.target.lerpVectors(tween.fromT,new THREE.Vector3(),e);dirty=true;if(k>=1)tween=null;}ctr.update();if(dirty){renderer.render(scene,cam);placeLabels();dirty=false;}requestAnimationFrame(loop);};
 loop();
 }
 }
