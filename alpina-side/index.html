@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Боковая вставка BMW Alpina Merrlock3D</title>
+<style>
+/* VOICE: коротко, по делу, цифры в миллиметрах
+   IDEA: деталь на скане и линейка: клиент сам меряет то, что ему важно
+   PICTURE: боковая вставка на скане крыла, красные размерные линии поверх
+   COLOUR and TYPE: графитовый фон, зелёный скан, серая деталь, красные размеры
+   LAYOUT: вьюер на весь экран, сверху карточка с габаритами и подсказкой, внизу панель */
+:root{color-scheme:dark;--stage:#1b1c1f;--bar:rgba(20,21,24,.86);--line:rgba(255,255,255,.14);--ink:#eceae6;--sub:#b9b7b1;--red:#e2382b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--stage);color:var(--ink);overflow:hidden;font-family:system-ui,sans-serif}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#stage.measure canvas{cursor:crosshair}
+#prog{position:fixed;left:0;top:0;height:3px;width:0;background:var(--red);transition:width .2s}
+#spin{position:fixed;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink);animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+#err{position:fixed;inset:0;display:none;place-items:center;font-size:15px;color:#c9c7c1;padding:24px;text-align:center}
+.card{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));max-width:min(360px,calc(100% - 24px));padding:12px 14px;border-radius:14px;background:var(--bar);border:1px solid var(--line);font-size:14px;line-height:1.4}
+.card b{display:block;font-size:18px;font-variant-numeric:tabular-nums;margin-top:2px}
+.card .k{color:var(--sub);font-size:13px}
+body:has(#m3dCookie) .card{top:max(84px,env(safe-area-inset-top))}
+#tip{margin-top:8px;color:var(--sub);font-size:13px;display:none}
+#last{margin-top:8px;font-variant-numeric:tabular-nums;display:none}
+.lbl{position:fixed;left:0;top:0;transform:translate(-50%,-50%);padding:3px 8px;border-radius:8px;background:rgba(20,21,24,.9);border:1px solid var(--red);color:#fff;font:600 13px system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+.lbl.dim{border-color:rgba(255,255,255,.35)}
+.bar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 14px;padding:10px 14px;border-radius:16px;background:var(--bar);border:1px solid var(--line);max-width:calc(100% - 24px)}
+.grp{display:flex;align-items:center;gap:8px}
+.sep{width:1px;height:28px;background:var(--line)}
+.ic{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.ic[aria-pressed=true]{background:var(--ink);color:#17181b}
+.ic svg{width:22px;height:22px}
+.tx{height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 14px system-ui,sans-serif;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.tx[aria-pressed=true]{background:var(--ink);color:#17181b}
+.tx svg{width:20px;height:20px}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media(max-width:600px){.sep{display:none}.tx{padding:0 12px}.card{font-size:13px}.card b{font-size:16px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<!-- metrika:start -->
+<script>
+(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();
+for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}
+k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=114994614','ym');
+ym(114994614,'init',{ssr:true,clickmap:true,referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true});
+document.addEventListener('DOMContentLoaded',function(){
+  var turned=false;
+  document.addEventListener('pointerdown',function(ev){
+    if(!turned&&ev.target&&ev.target.tagName==='CANVAS'){turned=true;ym(114994614,'reachGoal','model_rotate');}
+  },true);
+  document.addEventListener('click',function(ev){
+    var b=ev.target&&ev.target.closest&&ev.target.closest('button');
+    if(b){ym(114994614,'reachGoal','model_button',{button:(b.getAttribute('aria-label')||b.textContent||'').trim().slice(0,40)});}
+  },true);
+  var seen=false;try{seen=localStorage.getItem('m3d_cookie')==='1';}catch(e){}
+  if(seen)return;
+  var n=document.createElement('div');n.id='m3dCookie';
+  n.innerHTML='<span>Сайт считает посещения через Яндекс Метрику и использует для этого cookies.</span><button type="button">Понятно</button>';
+  document.body.appendChild(n);
+  n.querySelector('button').addEventListener('click',function(ev){ev.stopPropagation();try{localStorage.setItem('m3d_cookie','1');}catch(e){}n.remove();});
+});
+</script>
+<style>
+#m3dCookie{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;
+  max-width:calc(100% - 24px);padding:8px 8px 8px 14px;border-radius:12px;background:rgba(20,21,24,.86);border:1px solid rgba(255,255,255,.14);
+  color:#d8d6d1;font:13px/1.35 system-ui,sans-serif}
+#m3dCookie button{flex:none;min-height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#eceae6;font:inherit;cursor:pointer}
+#m3dCookie button:focus-visible{outline:2px solid #e2382b;outline-offset:2px}
+</style>
+<noscript><div><img src="https://mc.yandex.ru/watch/114994614" style="position:absolute;left:-9999px" alt=""></div></noscript>
+<!-- metrika:end -->
+</head>
+<body>
+<div id="stage"></div>
+<div id="prog"></div>
+<div id="spin" aria-label="Загрузка"></div>
+<div id="err">3D-модель не загрузилась. Обновите страницу.</div>
+<div id="labels"></div>
+<div class="card" aria-live="polite">
+  <div class="k">Габариты детали, длина × высота × глубина</div>
+  <b id="dims">—</b>
+  <div id="tip">Нажмите на две точки на детали или скане, и я покажу расстояние. Возле углов и рёбер детали точка прилипает к ним.</div>
+  <div id="last"></div>
+</div>
+<div class="bar">
+  <div class="grp">
+    <button class="tx" id="bRuler" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>Линейка</button>
+    <button class="tx" id="bDims" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="8" rx="1"/><path d="M4 4v2M20 4v2M4 5h16"/></svg>Габариты</button>
+    <button class="ic" id="bClear" aria-label="Стереть замеры" title="Стереть замеры"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+  </div>
+  <span class="sep"></span>
+  <div class="grp">
+    <button class="ic" id="bScan" aria-pressed="true" aria-label="Скан" title="Скан"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></button>
+    <button class="ic" id="bGhost" aria-pressed="true" aria-label="Прозрачный скан" title="Прозрачный скан"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2.5"/></svg></button>
+    <button class="ic" id="bReset" aria-label="Сбросить вид" title="Сбросить вид"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+// система координат детали: L — вдоль детали, H — вверх, O — наружу от крыла; EXT — габаритный параллелепипед, мм
+const FRAME={center:[-17.1856111,27.0256777,-17.3061594],L:[0.0000000,0.9994895,0.0319503],H:[0.0000000,-0.0319503,0.9994895],O:[1.0000000,0.0000000,-0.0000000],EXT:[296.35,131.33,31.59]};
+const fmt=v=>v.toFixed(1).replace('.',',');
+const prog=document.getElementById('prog'),spin=document.getElementById('spin');
+const fail=e=>{console.error(e);spin.remove();document.getElementById('err').style.display='grid';};
+async function getBytes(url,onp){
+  const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);
+  const total=+r.headers.get('Content-Length')||0;
+  if(!r.body||!total){const b=new Uint8Array(await r.arrayBuffer());onp(1);return b;}
+  const rd=r.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp(got/total);}
+  const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length;}return out;
+}
+const decodeBin=b=>{const dv=new DataView(b.buffer);const nv=dv.getUint32(0,true),nt=dv.getUint32(4,true);
+  const mn=[0,1,2].map(i=>dv.getFloat32(8+i*4,true)),mx=[0,1,2].map(i=>dv.getFloat32(20+i*4,true));
+  const q=new Uint16Array(b.buffer,32,nv*3);const pos=new Float32Array(nv*3);
+  for(let i=0;i<nv*3;i++){const a=i%3;pos[i]=mn[a]+q[i]/65535*(mx[a]-mn[a]);}
+  let off=32+nv*6;off+=(4-off%4)%4;const idx=new Uint32Array(b.buffer,off,nt*3);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();g.computeBoundingSphere();return g;};
+if(!window.THREE){fail('libs');}
+else{
+document.getElementById('dims').textContent=FRAME.EXT.map(fmt).join(' × ')+' мм';
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.setClearColor(0x1b1c1f);
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(35,1,1,40000);scene.add(cam);
+const ctr=new THREE.OrbitControls(cam,renderer.domElement);ctr.enableDamping=true;ctr.screenSpacePanning=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x40444a,0.55));
+const head=new THREE.DirectionalLight(0xffffff,0.75);head.position.set(0.3,0.6,1);cam.add(head);
+const top=new THREE.DirectionalLight(0xffffff,0.25);top.position.set(0,1,0.3);scene.add(top);
+const scanMat=new THREE.MeshStandardMaterial({color:0x3aa64a,roughness:0.9,side:THREE.DoubleSide,transparent:true,opacity:0.3,depthWrite:false});
+const partMat=new THREE.MeshStandardMaterial({color:0x8d9097,roughness:0.45,metalness:0.05,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+// мир = поворот скана в систему детали: деталь вдоль X, верх по Y, лицо к зрителю (Z). Расстояния не меняются.
+const world=new THREE.Group();world.matrixAutoUpdate=false;
+{const [L,H,O,c]=[FRAME.L,FRAME.H,FRAME.O,FRAME.center];const m=new THREE.Matrix4().set(
+  L[0],L[1],L[2],-(L[0]*c[0]+L[1]*c[1]+L[2]*c[2]),
+  H[0],H[1],H[2],-(H[0]*c[0]+H[1]*c[1]+H[2]*c[2]),
+  O[0],O[1],O[2],-(O[0]*c[0]+O[1]*c[1]+O[2]*c[2]),
+  0,0,0,1);world.matrix.copy(m);}
+scene.add(world);
+let scanMesh=null,partMesh=null,home=null,dirty=true;
+const resetView=()=>{if(!home)return;cam.position.copy(home.pos);ctr.target.copy(home.tgt);ctr.update();dirty=true;};
+const fit=()=>{const t=Math.tan(THREE.MathUtils.degToRad(cam.fov/2)),asp=stage.clientWidth/stage.clientHeight;const d=1.3*Math.max(FRAME.EXT[0]*0.62/(t*asp),FRAME.EXT[1]*0.8/t,FRAME.EXT[0]*0.35/t);home={pos:new THREE.Vector3(d*0.16,d*0.14,d),tgt:new THREE.Vector3(0,0,0)};ctr.minDistance=8;ctr.maxDistance=FRAME.EXT[0]*6;};
+const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true;};
+new ResizeObserver(size).observe(stage);size();
+const pr={s:0,p:0};const showP=()=>{prog.style.width=(5+90*(pr.s*0.95+pr.p*0.05))+'%';};
+// ---- надписи-размеры поверх 3D ----
+const labelsEl=document.getElementById('labels');const labels=[];
+const addLabel=(pos,text,cls)=>{const el=document.createElement('div');el.className='lbl'+(cls?' '+cls:'');el.textContent=text;labelsEl.appendChild(el);const L={el,pos,group:cls||'m'};labels.push(L);return L;};
+const v=new THREE.Vector3();
+const placeLabels=()=>{const w=stage.clientWidth,h=stage.clientHeight;for(const L of labels){
+  if(L.hidden){L.el.style.display='none';continue;}
+  v.copy(L.pos).project(cam);const vis=v.z<1&&Math.abs(v.x)<1.2&&Math.abs(v.y)<1.2;L.el.style.display=vis?'block':'none';
+  if(vis)L.el.style.transform=`translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px) translate(-50%,-50%)`;}};
+// ---- габаритный параллелепипед ----
+const dimsGroup=new THREE.Group();scene.add(dimsGroup);
+{const [a,b,c]=FRAME.EXT.map(x=>x/2);
+ const box=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(a*2,b*2,c*2)),new THREE.LineBasicMaterial({color:0xeceae6,transparent:true,opacity:0.55,depthTest:false}));
+ box.renderOrder=5;dimsGroup.add(box);
+ const lab=(p,t)=>{const L=addLabel(new THREE.Vector3(...p),t,'dim');return L;};
+ dimsGroup.userData.labels=[lab([0,b+9,c],'длина '+fmt(FRAME.EXT[0])+' мм'),lab([a+4,0,c],'высота '+fmt(FRAME.EXT[1])+' мм'),lab([a+4,-b,0],'глубина '+fmt(FRAME.EXT[2])+' мм')];
+ for(const L of dimsGroup.userData.labels)L.el.style.transform='translate(-50%,-50%)';}
+const setDims=on=>{dimsGroup.visible=on;for(const L of dimsGroup.userData.labels)L.hidden=!on;dirty=true;};
+// ---- линейка ----
+const lineMat=new THREE.LineBasicMaterial({color:0xe2382b,depthTest:false});
+const dotMat=new THREE.PointsMaterial({color:0xe2382b,size:9,sizeAttenuation:false,depthTest:false});
+const snapMat=new THREE.PointsMaterial({color:0xffffff,size:11,sizeAttenuation:false,depthTest:false});
+const meas=new THREE.Group();scene.add(meas);let pending=null;let measuring=false;
+const lastEl=document.getElementById('last'),tipEl=document.getElementById('tip');
+const dot=(p,snap)=>{const g=new THREE.BufferGeometry().setFromPoints([p]);const pt=new THREE.Points(g,snap?snapMat:dotMat);pt.renderOrder=6;meas.add(pt);return pt;};
+const ray=new THREE.Raycaster();const ndc=new THREE.Vector2();
+const pick=(x,y)=>{
+  const r=renderer.domElement.getBoundingClientRect();ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
+  const targets=[partMesh,scanMesh].filter(m=>m&&m.visible);const hit=ray.intersectObjects(targets,false)[0];if(!hit)return null;
+  let p=hit.point.clone(),snap=false;
+  if(hit.object===partMesh&&hit.face){ // прилипание к ближайшей вершине грани (углы и рёбра CAD-модели)
+    const pa=partMesh.geometry.attributes.position;let best=13;
+    for(const i of [hit.face.a,hit.face.b,hit.face.c]){const q=new THREE.Vector3().fromBufferAttribute(pa,i).applyMatrix4(partMesh.matrixWorld);
+      const s=q.clone().project(cam);const dx=(s.x-ndc.x)/2*r.width,dy=(s.y-ndc.y)/2*r.height;const dd=Math.hypot(dx,dy);if(dd<best){best=dd;p=q;snap=true;}}
+  }
+  return {p,snap};
+};
+const addPoint=(x,y)=>{
+  const h=pick(x,y);if(!h)return;
+  if(!pending){pending={p:h.p,dot:dot(h.p,h.snap)};}
+  else{const a=pending.p,b=h.p;dot(b,h.snap);
+    const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),lineMat);ln.renderOrder=6;meas.add(ln);
+    const d=a.distanceTo(b);addLabel(a.clone().add(b).multiplyScalar(0.5),fmt(d)+' мм');
+    lastEl.style.display='block';lastEl.textContent='Последний замер: '+fmt(d)+' мм';pending=null;}
+  dirty=true;
+};
+const clearAll=()=>{while(meas.children.length){const o=meas.children.pop();o.geometry.dispose();}pending=null;
+  for(let i=labels.length-1;i>=0;i--)if(labels[i].group==='m'){labels[i].el.remove();labels.splice(i,1);}lastEl.style.display='none';dirty=true;};
+let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()};});
+renderer.domElement.addEventListener('pointerup',e=>{if(!measuring||!down)return;if(Math.hypot(e.clientX-down.x,e.clientY-down.y)<6&&performance.now()-down.t<500)addPoint(e.clientX,e.clientY);down=null;});
+// ---- загрузка ----
+Promise.all([
+  getBytes('scan.bin',v=>{pr.s=v;showP();}).then(b=>{scanMesh=new THREE.Mesh(decodeBin(b),scanMat);world.add(scanMesh);dirty=true;}),
+  getBytes('part.bin',v=>{pr.p=v;showP();}).then(b=>{partMesh=new THREE.Mesh(decodeBin(b),partMat);world.add(partMesh);fit();resetView();})
+]).then(()=>{world.updateMatrixWorld(true);prog.style.width='100%';setTimeout(()=>prog.remove(),400);spin.remove();}).catch(fail);
+// ---- кнопки ----
+const bRuler=document.getElementById('bRuler'),bDims=document.getElementById('bDims');
+bRuler.addEventListener('click',()=>{measuring=!measuring;bRuler.setAttribute('aria-pressed',String(measuring));stage.classList.toggle('measure',measuring);tipEl.style.display=measuring?'block':'none';if(!measuring&&pending){meas.remove(pending.dot);pending=null;dirty=true;}});
+bDims.addEventListener('click',()=>{const on=bDims.getAttribute('aria-pressed')!=='true';bDims.setAttribute('aria-pressed',String(on));setDims(on);});
+document.getElementById('bClear').addEventListener('click',clearAll);
+const bScan=document.getElementById('bScan'),bGhost=document.getElementById('bGhost');
+bScan.addEventListener('click',()=>{const on=bScan.getAttribute('aria-pressed')!=='true';bScan.setAttribute('aria-pressed',String(on));if(scanMesh)scanMesh.visible=on;dirty=true;});
+bGhost.addEventListener('click',()=>{const on=bGhost.getAttribute('aria-pressed')!=='true';bGhost.setAttribute('aria-pressed',String(on));scanMat.transparent=on;scanMat.opacity=on?0.3:1;scanMat.depthWrite=!on;scanMat.needsUpdate=true;dirty=true;});
+document.getElementById('bReset').addEventListener('click',()=>{fit();resetView();});
+setDims(true);
+// рисуем только когда что-то меняется — чтобы ноутбук не шумел
+ctr.addEventListener('change',()=>{dirty=true;});
+const loop=()=>{ctr.update();if(dirty){renderer.render(scene,cam);placeLabels();dirty=false;}requestAnimationFrame(loop);};
+loop();
+}
+}
+</script>
+</body>
+</html>
