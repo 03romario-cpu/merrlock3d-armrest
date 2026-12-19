@@ -496,7 +496,7 @@ const vv=new THREE.Vector3();let showLbl=true;
 const PLACES=[['Севастополь',44.6167,33.5254,6000,Infinity],['Инкерман',44.6142,33.6086,6000,40000],['Ялта',44.4952,34.1663,9000,Infinity],
   ['Симферополь',44.9521,34.1024,9000,Infinity],['Бахчисарай',44.7517,33.8607,9000,Infinity],['Форос',44.3906,33.7873,9000,Infinity],['Алушта',44.6764,34.41,9000,Infinity],
   ['Балаклава',44.5045,33.6035,2500,40000],['мыс Фиолент',44.5029,33.4877,2500,60000],['мыс Айя',44.4228,33.6533,2500,60000],
-  ['Чёрное море',44.33,33.98,6000,Infinity,1],['Балаклавская бухта',44.4935,33.5985,1300,14000,1]].map(([t,la,lo,min,max,lake])=>{const el=document.createElement('div');
+  ['Чёрное море',44.33,33.98,6000,Infinity,1],['Балаклавская бухта',44.49688,33.5935,900,14000,1]].map(([t,la,lo,min,max,lake])=>{const el=document.createElement('div');
     el.className='plc'+(lake?' lake':'');el.textContent=t;labelsEl.appendChild(el);const [x,y]=loc(lo,la);return {el,t,v:W(x,y,0),min,max};});
 let curD=600;
 const siteEl=document.createElement('div');siteEl.className='lbl site';siteEl.textContent='Яхтенная марина · Балаклава';labelsEl.appendChild(siteEl);const siteV=W(-15,290,0);
