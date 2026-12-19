@@ -34,6 +34,17 @@ html,body{margin:0;height:100%;background:#cfdde6;color:var(--ink);overflow:hidd
 body:has(#m3dCookie) .card{top:max(84px,env(safe-area-inset-top))}
 #attr{position:fixed;right:8px;bottom:4px;font-size:10px;color:rgba(255,255,255,.85);text-shadow:0 0 3px #000;pointer-events:none}
 .lbl{position:fixed;left:0;top:0;min-width:26px;height:26px;padding:0 7px;border-radius:13px;display:grid;place-items:center;background:rgba(20,21,24,.88);border:2px solid #f2d23c;color:#fff;font:700 13px system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+.ed{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:min(360px,calc(100% - 24px));padding:12px;border-radius:14px;background:var(--bar);border:1px solid var(--line);font-size:13px;display:grid;gap:8px}
+.ed[hidden]{display:none}
+.ed .et{font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.ed .eh{color:var(--sub)}
+.erow{display:flex;flex-wrap:wrap;gap:6px}
+.sm{min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 13px system-ui,sans-serif;cursor:pointer}
+.sm:disabled{opacity:.4;cursor:default}
+@media (pointer:coarse){.ed .kb{display:none}}
+#note2{position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 76px);transform:translateX(-50%);display:none;max-width:calc(100% - 24px);padding:6px 10px;border-radius:10px;background:var(--bar);border:1px solid var(--line);font-size:12px;color:var(--sub);text-align:center}
+body.editing #note2{display:none!important}
+@media(max-width:760px){body.editing .card{display:none}.ed{left:12px;right:12px;width:auto}}
 .bar{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 14px;padding:10px 14px;border-radius:16px;background:var(--bar);border:1px solid var(--line);max-width:calc(100% - 24px)}
 .grp{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
 .sep{width:1px;height:28px;background:var(--line)}
@@ -88,15 +99,28 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="labels"></div>
 <div class="card" id="card">
   <div class="k">Иркутское водохранилище · залив Щучий</div>
-  <b>Понтонные причалы: 11 линий</b>
+  <b id="cTitle">Понтонные причалы: 11 линий</b>
   <ul>
-    <li><i style="background:#ff1493"></i>Причалы 1–7 — 39 понтонов 12 × 3 м, 162 места для судов до 15 м</li>
-    <li><i style="background:#14b8b0"></i>Причалы 8–11 — 24 понтона 12 × 3 м, 144 места для судов до 10 м</li>
+    <li><i style="background:#ff1493"></i><span id="c15">Суда до 15 м: 7 причалов, 39 понтонов 12 × 3 м, 162 места</span></li>
+    <li><i style="background:#14b8b0"></i><span id="c10">Суда до 10 м: 4 причала, 24 понтона 12 × 3 м, 144 места</span></li>
     <li><i style="background:#e3262b"></i>Красная линия — контур со схемы на карте</li>
   </ul>
   <div class="tip">Крутите пальцем или мышью. Двумя пальцами или колесом — приблизить, правой кнопкой — сдвинуть.</div>
   <div class="row"><a class="yl" href="https://yandex.ru/maps/?ll=104.419200%2C52.212600&amp;z=16&amp;l=sat%2Cskl&amp;pt=104.416677%2C52.212473%2Cpm2rdm" target="_blank" rel="noopener">Это место на Яндекс Картах ↗</a><button id="bCard" type="button">Свернуть</button></div>
 </div>
+<div class="ed" id="ed" hidden>
+  <div class="et" id="edTitle">Нажмите на причал, чтобы выбрать его</div>
+  <div class="erow">
+    <button class="sm" id="eLess" data-need>− понтон</button><button class="sm" id="eMore" data-need>+ понтон</button>
+    <button class="sm" id="eRotL" data-need aria-label="Повернуть против часовой на 5°">↺ 5°</button><button class="sm" id="eRotR" data-need aria-label="Повернуть по часовой на 5°">↻ 5°</button>
+  </div>
+  <div class="erow">
+    <button class="sm" id="eCls" data-need title="Переключить тип мест">Суда до 15 м</button><button class="sm" id="eCopy" data-need>Копия</button><button class="sm" id="eDel" data-need>Удалить</button>
+  </div>
+  <div class="eh">Тяните причал по воде, чтобы переместить.<span class="kb"> На клавиатуре: стрелки — сдвиг на 1 м, Q / E — поворот на 1°, с Shift — в 5 раз больше.</span></div>
+  <div class="erow"><button class="sm" id="eLink">Скопировать ссылку</button><button class="sm" id="eReset">Вернуть как в проекте</button></div>
+</div>
+<div id="note2">Раскладка изменена по ссылке. Чтобы вернуть проект, откройте «Редактор» → «Вернуть как в проекте».</div>
 <div id="attr">Спутник: Esri, Vantor, Earthstar Geographics</div>
 <div class="bar">
   <div class="grp" id="views" role="group" aria-label="Вид">
@@ -111,6 +135,7 @@ document.addEventListener('DOMContentLoaded',function(){
     <button class="tx" id="bScheme" aria-pressed="false">Как на схеме</button>
     <button class="tx" id="bLine" aria-pressed="true">Контур</button>
     <button class="tx" id="bLbl" aria-pressed="true">Номера</button>
+    <button class="tx" id="bEdit" aria-pressed="false">Редактор</button>
     <button class="ic" id="bReset" aria-label="Сбросить вид" title="Сбросить вид"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
   </div>
 </div>
@@ -274,53 +299,72 @@ const V10=[
     const mx=5.6,top=13.5;g.add(rod([mx,1.3,0],[mx,top,0],0.075,mat.steel),rod([mx,2.4,0],[1.1,2.4,0],0.055,mat.steel),rod([mx-0.2,2.6,0],[1.4,2.6,0],0.18,mat.navy));
     g.add(rod([mx,top,0],[9.85,1.15,0],0.012,mat.steel),rod([mx,top-0.2,0],[0.1,0.95,0],0.012,mat.steel));return g;}}];
 
-// ---------- раскладка: понтоны, мостики, суда ----------
-let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
+// ---------- раскладка: каждый причал — отдельная группа, её можно двигать, поворачивать, удлинять ----------
 const FB=0.6,HH=1.2;
+const hsh=(a,b,c)=>{let h=Math.imul(a+1,73856093)^Math.imul(b+7,19349663)^Math.imul(c+3,83492791);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return ((h>>>0)%100000)/100000;};
 const pontGeo=(()=>{const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(11.94,HH-0.06,3),mat.concrete);b.position.y=FB-HH/2-0.03;
   const t=new THREE.Mesh(new THREE.BoxGeometry(11.9,0.06,2.96),mat.deck);t.position.y=FB-0.03;g.add(b,t);
   for(const s of [-1,1]){const f=new THREE.Mesh(new THREE.BoxGeometry(11.94,0.22,0.14),mat.timber);f.position.set(0,FB-0.18,s*1.57);g.add(f);
     for(const x of [-4.8,0,4.8]){const c=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.12,0.12),mat.galv);c.position.set(x,FB+0.06,s*1.32);g.add(c);}}
   return merge(g,()=>true);})();
-const pontPlace=[],boatPlace={15:[],10:[]};
-const extra=new THREE.Group();scene.add(extra);
-const labelsEl=document.getElementById('labels');const htmlLabels=[];
-const addLabel=(v,text)=>{const el=document.createElement('div');el.className='lbl';el.textContent=text;labelsEl.appendChild(el);htmlLabels.push({el,p:v});};
-const ang=u=>Math.atan2(u[1],u[0]); // поворот вокруг Y: локальная ось X → направление u на карте
-LAYOUT.piers.forEach(p=>{
-  let lastEnd=null;
-  p.segs.forEach(s=>{const l=Math.hypot(s.u[0],s.u[1]);const u=[s.u[0]/l,s.u[1]/l];const n=[u[1],-u[0]];
-    if(s.t==='p'){const k=Math.round(s.len/12);for(let i=0;i<k;i++)pontPlace.push({x:s.a[0]+u[0]*(12*i+6),y:s.a[1]+u[1]*(12*i+6),r:ang(u)});}
-    else{const j=new THREE.Mesh(new THREE.BoxGeometry(s.len,2.2,5.4),mat.concrete);j.position.copy(W(s.a[0]+u[0]*s.len/2,s.a[1]+u[1]*s.len/2,-0.3));j.rotation.y=ang(u);j.castShadow=j.receiveShadow=true;extra.add(j);}
-    const half=s.t==='p'?1.71:2.7;const pitch=s.len/s.rows;
-    for(let k=0;k<s.rows;k++)for(const side of [-1,1]){const d=(k+0.5)*pitch+(rnd()-0.5)*0.3;const off=half+0.45+rnd()*0.25;
-      boatPlace[p.cls].push({x:s.a[0]+u[0]*d+n[0]*side*off,y:s.a[1]+u[1]*d+n[1]*side*off,r:ang([n[0]*side,n[1]*side])+(rnd()-0.5)*0.05});}
-    lastEnd=[s.a[0]+u[0]*s.len,s.a[1]+u[1]*s.len,u];});
-  const [ex,ey,u]=lastEnd;addLabel(W(ex+u[0]*9,ey+u[1]*9,1.5),String(p.n));
-  if(p.shore){const a=p.segs[0].a,sh=p.shore;const len=Math.hypot(a[0]-sh[0],a[1]-sh[1]);const d=[(a[0]-sh[0])/len,(a[1]-sh[1])/len];const g=new THREE.Group();
-    const dk=new THREE.Mesh(new THREE.BoxGeometry(len+0.6,0.12,1.65),mat.teak);dk.position.set(len/2,0.06,0);g.add(dk);
-    for(const sd of [-1,1]){const r=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,len,6),mat.galv);r.rotation.z=Math.PI/2;r.position.set(len/2,1.05,sd*0.8);g.add(r);
-      for(let k=0;k<=4;k++){const q=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.0,6),mat.galv);q.position.set(len*k/4,0.55,sd*0.8);g.add(q);}}
-    const ab=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.3,2.6),mat.concrete);ab.position.set(-0.9,0.0,0);g.add(ab);
-    g.position.copy(W(sh[0],sh[1],FB));g.rotation.y=ang(d);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});extra.add(g);}
-});
-const dummy=new THREE.Object3D();
 const pontMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9});
-const pontIM=new THREE.InstancedMesh(pontGeo,pontMat,pontPlace.length);
-pontPlace.forEach((q,i)=>{dummy.position.copy(W(q.x,q.y));dummy.rotation.set(0,q.r,0);dummy.updateMatrix();pontIM.setMatrixAt(i,dummy.matrix);});
-pontIM.castShadow=pontIM.receiveShadow=true;scene.add(pontIM);
-// суда — по типам, инстансами
-const boats=new THREE.Group();scene.add(boats);
 const bodyMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.4,metalness:0.03});
 const glassMat=new THREE.MeshPhysicalMaterial({color:C('#1b2530'),roughness:0.08,metalness:0.2,clearcoat:1,clearcoatRoughness:0.05,envMapIntensity:1.2});
-const boatIMs=[];
-for(const [cls,types] of [[15,V15],[10,V10]]){
-  const list=boatPlace[cls];const pick=list.map(()=>{let r=rnd(),i=0;while(i<types.length-1&&r>types[i].w){r-=types[i].w;i++;}return i;});
-  types.forEach((t,ti)=>{const idx=list.map((_,i)=>i).filter(i=>pick[i]===ti);if(!idx.length)return;const grp=t.make();
-    const bg=merge(grp,m=>m!==mat.glass),gg=merge(grp,m=>m===mat.glass);
-    for(const [geo,m] of [[bg,bodyMat],[gg,glassMat]]){if(!geo.attributes.position.count)continue;const im=new THREE.InstancedMesh(geo,m,idx.length);
-      idx.forEach((bi,k)=>{const q=list[bi];dummy.position.copy(W(q.x,q.y));dummy.rotation.set(0,q.r,0);dummy.updateMatrix();im.setMatrixAt(k,dummy.matrix);im.setColorAt(k,new THREE.Color(1,1,1));});
-      im.castShadow=true;im.userData.cls=cls;boats.add(im);boatIMs.push(im);}});}
+const typeGeo={};for(const [cls,T] of [[15,V15],[10,V10]])typeGeo[cls]=T.map(t=>{const g=t.make();return {w:t.w,body:merge(g,m=>m!==mat.glass),glass:merge(g,m=>m===mat.glass)};});
+const pickType=(cls,r)=>{const T=typeGeo[cls];let i=0;while(i<T.length-1&&r>T[i].w){r-=T[i].w;i++;}return i;};
+const SCH={15:C('#ff1493'),10:C('#14b8b0')},WHITE=new THREE.Color(1,1,1),SELC=new THREE.Color(1,0.82,0.35);
+let schemeOn=false,boatsOn=true;
+const allBoatIMs=new Set();const dummy=new THREE.Object3D();
+const makeBoats=(cls,list,parent)=>{const byT=new Map();list.forEach(b=>{const t=pickType(cls,b.s);if(!byT.has(t))byT.set(t,[]);byT.get(t).push(b);});const ims=[];
+  byT.forEach((arr,t)=>{const T=typeGeo[cls][t];for(const [geo,m] of [[T.body,bodyMat],[T.glass,glassMat]]){if(!geo.attributes.position.count)continue;
+    const im=new THREE.InstancedMesh(geo,m,arr.length);
+    arr.forEach((b,k)=>{dummy.position.set(b.x,0,b.z);dummy.rotation.set(0,b.r,0);dummy.updateMatrix();im.setMatrixAt(k,dummy.matrix);im.setColorAt(k,(schemeOn&&m===bodyMat)?SCH[cls]:WHITE);});
+    im.castShadow=true;im.visible=boatsOn;im.userData.cls=cls;parent.add(im);ims.push(im);allBoatIMs.add(im);}});return ims;};
+const gangway=g=>{const G=new THREE.Group();const dk=new THREE.Mesh(new THREE.BoxGeometry(g+0.6,0.12,1.65),mat.teak);dk.position.set(-g/2,FB+0.06,0);G.add(dk);
+  for(const sd of [-1,1]){const r=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,g,6),mat.galv);r.rotation.z=Math.PI/2;r.position.set(-g/2,FB+1.05,sd*0.8);G.add(r);
+    for(let k=0;k<=4;k++){const q=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.0,6),mat.galv);q.position.set(-g*k/4,FB+0.55,sd*0.8);G.add(q);}}
+  const ab=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.3,2.6),mat.concrete);ab.position.set(-g-0.9,FB,0);G.add(ab);
+  G.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return G;};
+const extra=new THREE.Group();scene.add(extra);
+const labelsEl=document.getElementById('labels');
+const mkLabel=t=>{const el=document.createElement('div');el.className='lbl';el.textContent=t;labelsEl.appendChild(el);return el;};
+// неподвижная часть причала 4: существующий бетонный пирс и суда вдоль него
+const DEF=[];
+LAYOUT.piers.forEach(p=>{const sP=p.segs.find(s=>s.t==='p');const l=Math.hypot(sP.u[0],sP.u[1]);const u=[sP.u[0]/l,sP.u[1]/l];
+  DEF.push({n:p.n,cls:p.cls,x:sP.a[0],y:sP.a[1],a:Math.atan2(u[1],u[0]),k:Math.round(sP.len/12),g:p.shore?Math.hypot(sP.a[0]-p.shore[0],sP.a[1]-p.shore[1]):0});
+  const sJ=p.segs.find(s=>s.t==='j');if(!sJ)return;const lj=Math.hypot(sJ.u[0],sJ.u[1]);const uj=[sJ.u[0]/lj,sJ.u[1]/lj];
+  const G=new THREE.Group();G.position.copy(W(sJ.a[0],sJ.a[1],0));G.rotation.y=Math.atan2(uj[1],uj[0]);extra.add(G);
+  const j=new THREE.Mesh(new THREE.BoxGeometry(sJ.len,2.2,5.4),mat.concrete);j.position.set(sJ.len/2,-0.3,0);j.castShadow=j.receiveShadow=true;G.add(j);
+  const list=[];const pitch=sJ.len/sJ.rows;for(let r=0;r<sJ.rows;r++)for(const side of [-1,1])list.push({x:(r+0.5)*pitch,z:side*(2.7+0.5),r:side>0?-Math.PI/2:Math.PI/2,s:hsh(40,r,side+2)});
+  makeBoats(p.cls,list,G);});
+const piers=[];
+const fpMat=new THREE.MeshBasicMaterial({color:C('#f2d23c'),transparent:true,opacity:0,depthWrite:false,toneMapped:false});
+const edgeMat=new THREE.LineBasicMaterial({color:0xf2d23c});
+function disposePier(p){if(!p.group)return;scene.remove(p.group);p.ims.forEach(im=>{allBoatIMs.delete(im);im.dispose();});p.pont.dispose();p.fp.geometry.dispose();p.edge.geometry.dispose();}
+function buildPier(p){disposePier(p);const G=new THREE.Group();p.group=G;const L=12*p.k;
+  const pont=new THREE.InstancedMesh(pontGeo,pontMat,p.k);
+  for(let i=0;i<p.k;i++){dummy.position.set(12*i+6,0,0);dummy.rotation.set(0,0,0);dummy.updateMatrix();pont.setMatrixAt(i,dummy.matrix);pont.setColorAt(i,p===sel?SELC:WHITE);}
+  pont.castShadow=pont.receiveShadow=true;G.add(pont);p.pont=pont;
+  const per=p.cls===15?2:3,pitch=12/per,half=1.71,list=[];
+  for(let r=0;r<p.k*per;r++)for(const side of [-1,1])list.push({x:(r+0.5)*pitch+(hsh(p.n,r,side+5)-0.5)*0.3,z:side*(half+0.45+hsh(p.n,r,side+9)*0.25),
+    r:(side>0?-Math.PI/2:Math.PI/2)+(hsh(p.n,r,side+13)-0.5)*0.05,s:hsh(p.n,r,side+2)});
+  p.ims=makeBoats(p.cls,list,G);
+  if(p.g>0.5)G.add(gangway(p.g));
+  const wB=half+0.8+p.cls,fl=L+p.g+4;
+  const fp=new THREE.Mesh(new THREE.PlaneGeometry(fl,2*wB),fpMat.clone());fp.rotation.x=-Math.PI/2;fp.position.set((L-p.g)/2,0.1,0);fp.userData.pier=p;fp.renderOrder=4;G.add(fp);p.fp=fp;
+  const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(fl,2*wB)),edgeMat);edge.rotation.x=-Math.PI/2;edge.position.set(fp.position.x,0.2,0);G.add(edge);p.edge=edge;
+  if(!p.el)p.el=mkLabel(String(p.n));p.tip=new THREE.Vector3(L+9,1.5,0);
+  scene.add(G);paint(p);placePier(p);}
+const placePier=p=>{p.group.position.copy(W(p.x,p.y,0));p.group.rotation.y=p.a;p.group.updateMatrixWorld(true);dirty=true;};
+let sel=null,editOn=false;
+const paint=p=>{const on=p===sel;p.fp.material.opacity=on?0.2:(editOn?0.07:0);p.edge.visible=on;for(let i=0;i<p.k;i++)p.pont.setColorAt(i,on?SELC:WHITE);p.pont.instanceColor.needsUpdate=true;dirty=true;};
+
+// раскладка из ссылки (#p=…) или как в проекте
+const parseHash=()=>{const m=location.hash.match(/p=([^&]+)/);if(!m)return null;try{const out=decodeURIComponent(m[1]).split(';').map(s=>{const v=s.split(',').map(Number);
+  if(v.length<7||v.some(isNaN))throw 0;return {n:v[0],cls:v[1]===10?10:15,x:v[2],y:v[3],a:v[4]*Math.PI/180,k:Math.max(1,Math.min(15,Math.round(v[5]))),g:Math.max(0,v[6])};});return out.length?out:null;}catch(e){return null;}};
+const save=()=>{const s=piers.map(p=>[p.n,p.cls,p.x.toFixed(1),p.y.toFixed(1),(p.a*180/Math.PI).toFixed(1),p.k,p.g.toFixed(1)].join(',')).join(';');
+  history.replaceState(null,'',location.pathname+location.search+'#p='+s);updCounts();};
+const loadSet=list=>{piers.splice(0).forEach(p=>{disposePier(p);p.el&&p.el.remove();});sel=null;list.forEach(q=>{const p=Object.assign({},q);piers.push(p);buildPier(p);});updCounts();updPanel();};
 
 // ---------- контур со схемы ----------
 const lineG=new THREE.Group();scene.add(lineG);
@@ -332,12 +376,11 @@ const lineG=new THREE.Group();scene.add(lineG);
    const m=new THREE.Mesh(g,lm);m.material.side=THREE.DoubleSide;m.renderOrder=3;lineG.add(m);});}
 
 // ---------- подписи ----------
-const vv=new THREE.Vector3();
+const vv=new THREE.Vector3();let showLbl=true;
 const placeLabels=()=>{const w=stage.clientWidth,h=stage.clientHeight;
-  for(const L of htmlLabels){if(!showLbl){L.el.style.display='none';continue;}
-    vv.copy(L.p).project(cam);const vis=vv.z<1&&Math.abs(vv.x)<1.05&&Math.abs(vv.y)<1.05;L.el.style.display=vis?'grid':'none';
-    if(vis)L.el.style.transform=`translate(${(vv.x+1)/2*w}px,${(1-vv.y)/2*h}px) translate(-50%,-50%)`;}};
-let showLbl=true;
+  for(const p of piers){const el=p.el;if(!showLbl){el.style.display='none';continue;}
+    vv.copy(p.tip);p.group.localToWorld(vv);vv.project(cam);const vis=vv.z<1&&Math.abs(vv.x)<1.05&&Math.abs(vv.y)<1.05;el.style.display=vis?'grid':'none';
+    if(vis)el.style.transform=`translate(${(vv.x+1)/2*w}px,${(1-vv.y)/2*h}px) translate(-50%,-50%)`;}};
 
 // ---------- виды ----------
 const VIEWS={
@@ -349,8 +392,10 @@ const VIEWS={
 const card=document.getElementById('card'),bar=document.querySelector('.bar');
 let free={w:1,h:1};
 const frame=()=>{const Wd=stage.clientWidth,H=stage.clientHeight;const cr=card.getBoundingClientRect(),br=bar.getBoundingClientRect();
-  const left=(Wd>=760&&!card.classList.contains('min'))?cr.right+8:0;const bottom=Math.max(0,H-br.top+6);const top=(Wd<760)?Math.min(H*0.25,cr.bottom+6):0;
-  free={w:Wd-left,h:H-bottom-top};const cx=left+free.w/2,cy=top+free.h/2;cam.setViewOffset(Wd,H,Wd/2-cx,H/2-cy,Wd,H);cam.updateProjectionMatrix();dirty=true;};
+  const edEl=document.getElementById('ed'),er=edEl.hidden?null:edEl.getBoundingClientRect();
+  const left=(Wd>=760&&!card.classList.contains('min'))?cr.right+8:0;const right=(er&&Wd>=760)?Wd-er.left+8:0;const bottom=Math.max(0,H-br.top+6);
+  let top=(Wd<760)?Math.min(H*0.25,cr.bottom+6):0;if(er&&Wd<760)top=Math.min(H*0.45,er.bottom+6);
+  free={w:Wd-left-right,h:H-bottom-top};const cx=left+free.w/2,cy=top+free.h/2;cam.setViewOffset(Wd,H,Wd/2-cx,H/2-cy,Wd,H);cam.updateProjectionMatrix();dirty=true;};
 const scaleFor=()=>{const a=free.w/free.h;const k=stage.clientHeight/free.h;return (a<1.5?Math.pow(1.5/a,0.8):1)*Math.pow(k,0.7)*0.9;};
 let tween=null;
 const goView=(k,instant)=>{const v=VIEWS[k];const tg=new THREE.Vector3(...v.tgt);const off=new THREE.Vector3(...v.pos).sub(tg);if(k==='iso'||k==='top')off.multiplyScalar(scaleFor());
@@ -362,15 +407,67 @@ document.querySelectorAll('#views button').forEach(b=>b.addEventListener('click'
 document.getElementById('bReset').addEventListener('click',()=>goView('iso'));
 renderer.domElement.addEventListener('pointerdown',()=>{tween=null;document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed','false'));});
 const tog=(id,fn)=>{const b=document.getElementById(id);b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));fn(on);dirty=true;});};
-tog('bBoats',on=>{boats.visible=on;});
+tog('bBoats',on=>{boatsOn=on;allBoatIMs.forEach(im=>{im.visible=on;});});
 tog('bLine',on=>{lineG.visible=on;});
 tog('bLbl',on=>{showLbl=on;});
-const SCH={15:C('#ff1493'),10:C('#14b8b0')},WHITE=new THREE.Color(1,1,1);
-tog('bScheme',on=>{for(const im of boatIMs){if(im.material===glassMat)continue;for(let i=0;i<im.count;i++)im.setColorAt(i,on?SCH[im.userData.cls]:WHITE);im.instanceColor.needsUpdate=true;}});
+tog('bScheme',on=>{schemeOn=on;allBoatIMs.forEach(im=>{if(im.material!==bodyMat)return;for(let i=0;i<im.count;i++)im.setColorAt(i,on?SCH[im.userData.cls]:WHITE);im.instanceColor.needsUpdate=true;});});
 const bCard=document.getElementById('bCard');
 const setCard=min=>{card.classList.toggle('min',min);bCard.textContent=min?'Состав и ссылка на карту':'Свернуть';frame();};
 bCard.addEventListener('click',()=>setCard(!card.classList.contains('min')));
 if(stage.clientWidth<600)setCard(true);
+
+// ---------- редактор: выбрать причал, тянуть, повернуть, удлинить, копия, удаление ----------
+const ed=document.getElementById('ed'),edT=document.getElementById('edTitle'),bEdit=document.getElementById('bEdit');
+const $=id=>document.getElementById(id);
+const places=p=>p.k*(p.cls===15?2:3)*2;
+const w=(n,a,b,d)=>{const m=n%10,h=n%100;return n+' '+(m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:d);};
+function updCounts(){const c={15:{n:0,k:0,m:0},10:{n:0,k:0,m:0}};piers.forEach(p=>{const q=c[p.cls];q.n++;q.k+=p.k;q.m+=places(p);});c[15].m+=6; // 6 мест у бетонного пирса
+  document.getElementById('cTitle').textContent='Понтонные причалы: '+w(piers.length,'линия','линии','линий');
+  $('c15').textContent=`Суда до 15 м: ${w(c[15].n,'причал','причала','причалов')}, ${w(c[15].k,'понтон','понтона','понтонов')} 12 × 3 м, ${w(c[15].m,'место','места','мест')}`;
+  $('c10').textContent=`Суда до 10 м: ${w(c[10].n,'причал','причала','причалов')}, ${w(c[10].k,'понтон','понтона','понтонов')} 12 × 3 м, ${w(c[10].m,'место','места','мест')}`;}
+function updPanel(){const has=!!sel;ed.querySelectorAll('[data-need]').forEach(b=>{b.disabled=!has;});
+  if(!has){edT.textContent='Нажмите на причал, чтобы выбрать его';return;}
+  const deg=Math.round(((90-sel.a*180/Math.PI)%360+360)%360);
+  edT.textContent=`Причал ${sel.n}: ${w(sel.k,'понтон','понтона','понтонов')} · ${12*sel.k} м · ${w(places(sel),'место','места','мест')} · курс ${deg}°`;
+  $('eCls').textContent=sel.cls===15?'Суда до 15 м':'Суда до 10 м';}
+const select=p=>{const old=sel;sel=p;if(old&&old.group)paint(old);if(p)paint(p);updPanel();};
+const setEdit=on=>{editOn=on;bEdit.setAttribute('aria-pressed',String(on));ed.hidden=!on;document.body.classList.toggle('editing',on);
+  if(!on)select(null);piers.forEach(paint);if(on&&stage.clientWidth<760)setCard(true);updPanel();frame();};
+bEdit.addEventListener('click',()=>setEdit(!editOn));
+const rebuild=p=>{buildPier(p);save();updPanel();};
+$('eLess').addEventListener('click',()=>{if(sel&&sel.k>1){sel.k--;rebuild(sel);}});
+$('eMore').addEventListener('click',()=>{if(sel&&sel.k<15){sel.k++;rebuild(sel);}});
+const rot=d=>{if(!sel)return;sel.a+=d*Math.PI/180;placePier(sel);save();updPanel();};
+$('eRotL').addEventListener('click',()=>rot(5));$('eRotR').addEventListener('click',()=>rot(-5));
+$('eCls').addEventListener('click',()=>{if(!sel)return;sel.cls=sel.cls===15?10:15;rebuild(sel);});
+$('eCopy').addEventListener('click',()=>{if(!sel)return;const n=Math.max(...piers.map(p=>p.n))+1;const off=sel.cls===15?40:30;
+  const p={n,cls:sel.cls,x:sel.x+Math.sin(sel.a)*off,y:sel.y-Math.cos(sel.a)*off,a:sel.a,k:sel.k,g:sel.g};piers.push(p);buildPier(p);select(p);save();});
+$('eDel').addEventListener('click',()=>{if(!sel)return;const p=sel;select(null);disposePier(p);p.el.remove();piers.splice(piers.indexOf(p),1);save();dirty=true;});
+$('eReset').addEventListener('click',()=>{loadSet(DEF);history.replaceState(null,'',location.pathname+location.search);});
+$('eLink').addEventListener('click',async()=>{save();let ok=false;try{await navigator.clipboard.writeText(location.href);ok=true;}catch(e){}
+  const b=$('eLink');b.textContent=ok?'Ссылка скопирована':'Скопируйте адрес из строки браузера';setTimeout(()=>{b.textContent='Скопировать ссылку';},2200);});
+// перетаскивание по воде
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),wplane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hp=new THREE.Vector3();
+const aim=e=>{const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);};
+let drag=null,tap=null;
+stage.addEventListener('pointerdown',e=>{if(!editOn||e.button>0||!e.isPrimary)return;aim(e);
+  const hit=ray.intersectObjects(piers.map(p=>p.fp),false)[0];
+  if(!hit){tap={x:e.clientX,y:e.clientY};return;}
+  const p=hit.object.userData.pier;select(p);ctr.enabled=false;tween=null;ray.ray.intersectPlane(wplane,hp);
+  drag={p,s:hp.clone(),x:p.x,y:p.y,id:e.pointerId,moved:false};e.preventDefault();},true);
+window.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;aim(e);if(!ray.ray.intersectPlane(wplane,hp))return;
+  drag.p.x=drag.x+(hp.x-drag.s.x);drag.p.y=drag.y-(hp.z-drag.s.z);drag.moved=true;placePier(drag.p);});
+window.addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id){ctr.enabled=true;if(drag.moved)save();drag=null;}
+  else if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<6)select(null);tap=null;});
+window.addEventListener('pointercancel',()=>{if(drag){ctr.enabled=true;drag=null;}});
+window.addEventListener('keydown',e=>{if(!editOn||!sel||e.target.closest('button,a'))return;const st=e.shiftKey?5:1;let used=true;
+  if(e.key==='ArrowUp')sel.y+=st;else if(e.key==='ArrowDown')sel.y-=st;else if(e.key==='ArrowLeft')sel.x-=st;else if(e.key==='ArrowRight')sel.x+=st;
+  else if(e.key==='q'||e.key==='Q'||e.key==='й'||e.key==='Й')sel.a+=st*Math.PI/180;else if(e.key==='e'||e.key==='E'||e.key==='у'||e.key==='У')sel.a-=st*Math.PI/180;
+  else if(e.key==='+'||e.key==='=')return $('eMore').click();else if(e.key==='-')return $('eLess').click();
+  else if(e.key==='Delete')return $('eDel').click();else if(e.key==='Escape')return select(null);else used=false;
+  if(used){e.preventDefault();placePier(sel);save();updPanel();}});
+loadSet(parseHash()||DEF);
+if(location.hash.includes('p='))document.getElementById('note2').style.display='block';
 
 const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;frame();};
 new ResizeObserver(size).observe(stage);size();
