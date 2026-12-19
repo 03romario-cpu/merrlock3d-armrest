@@ -196,15 +196,17 @@ const [LON0,LAT0]=LAYOUT.pin;const MX=111320*Math.cos(LAT0*Math.PI/180),MY=11057
 const ll2t=(lon,lat,z)=>{const n=2**z,s=Math.sin(lat*Math.PI/180);return [(lon+180)/360*n,(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n];};
 const t2ll=(x,y,z)=>{const n=2**z;return [x/n*360-180,Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI];};
 const loc=(lon,lat)=>[(lon-LON0)*MX,(lat-LAT0)*MY];
-const LAYERS=[{z:6,r:800000},{z:8,r:200000},{z:10,r:50000},{z:12,r:12500},{z:14,x:[-3200,3600],y:[-3200,3600]},{z:16,x:[-1000,1250],y:[-900,1250]},{z:17,x:[-620,780],y:[-430,800]},{z:18,x:[-250,360],y:[-215,300]}];
+// уровни снимка: дальние грузятся, когда камера отходит, и каждый уровень виден только на своём масштабе — без заплаток другого цвета
+const LAYERS=[{z:6,c:[60,40],r:[900000,900000],load:50000},{z:8,c:[60,40],r:[320000,320000],load:20000},{z:10,c:[45000,-20000],r:[125000,82000],load:5000,maxD:900000},
+  {z:12,c:[60,40],r:[13000,13000],load:1500,maxD:70000},{z:14,x:[-3200,3600],y:[-3200,3600],maxD:22000},{z:16,x:[-1000,1250],y:[-900,1250],maxD:8000},{z:17,x:[-620,780],y:[-430,800],maxD:8000},{z:18,x:[-250,360],y:[-215,300],maxD:8000}];
 const maxAniso=renderer.capabilities.getMaxAnisotropy();
 const tl=new THREE.TextureLoader();tl.setCrossOrigin('anonymous');
 const ground=new THREE.Group();scene.add(ground);
-let tilesTotal=0,tilesDone=0,tilesBad=0;const later=[];
-const tileProgress=()=>{prog.style.width=(100*tilesDone/tilesTotal)+'%';if(tilesDone>=tilesTotal){setTimeout(()=>{prog.style.opacity=0;},400);
-    later.splice(0).forEach(f=>f());} // дальние слои грузим после ближних
+let tilesTotal=0,tilesDone=0,tilesBad=0;
+const tileProgress=()=>{prog.style.width=(100*tilesDone/tilesTotal)+'%';if(tilesDone>=tilesTotal)setTimeout(()=>{prog.style.opacity=0;},400);
   if(tilesBad>tilesTotal*0.3)document.getElementById('note').style.display='block';};
-LAYERS.forEach((L,li)=>{const far=!!L.r;const X=L.x||[-L.r+60,L.r+60],Y=L.y||[-L.r+40,L.r+40];
+LAYERS.forEach((L,li)=>{const far=!!L.load;const X=L.x||[L.c[0]-L.r[0],L.c[0]+L.r[0]],Y=L.y||[L.c[1]-L.r[1],L.c[1]+L.r[1]];
+  L.group=new THREE.Group();ground.add(L.group);L.jobs=[];
   const a=ll2t(LON0+X[0]/MX,LAT0+Y[1]/MY,L.z),b=ll2t(LON0+X[1]/MX,LAT0+Y[0]/MY,L.z);
   for(let ty=Math.floor(a[1]);ty<=Math.floor(b[1]);ty++)for(let tx=Math.floor(a[0]);tx<=Math.floor(b[0]);tx++){
     const c=[[tx,ty],[tx+1,ty],[tx,ty+1],[tx+1,ty+1]].map(([x,y])=>loc(...t2ll(x,y,L.z)));
@@ -212,12 +214,13 @@ LAYERS.forEach((L,li)=>{const far=!!L.r;const X=L.x||[-L.r+60,L.r+60],Y=L.y||[-L
     g.setAttribute('position',new THREE.Float32BufferAttribute(c.flatMap(([x,y])=>[x,0,-y]),3));
     g.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,0,0,1,0],2));g.setIndex([0,2,1,1,2,3]);
     const m=new THREE.MeshBasicMaterial({color:C(far?'#3f5a4c':'#4d6b63'),toneMapped:false,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
-    const mesh=new THREE.Mesh(g,m);mesh.renderOrder=li-60;ground.add(mesh);
+    const mesh=new THREE.Mesh(g,m);mesh.renderOrder=li-60;L.group.add(mesh);
     const go=()=>tl.load(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${L.z}/${ty}/${tx}`,t=>{
       t.encoding=THREE.sRGBEncoding;t.anisotropy=maxAniso;m.map=t;m.color.set(0xffffff);m.needsUpdate=true;if(!far){tilesDone++;tileProgress();}dirty=true;},
       undefined,()=>{if(!far){tilesDone++;tilesBad++;tileProgress();}});
-    if(far)later.push(go);else{tilesTotal++;go();}}
+    if(far)L.jobs.push(go);else{tilesTotal++;go();}}
 });
+const lod=d=>{for(const L of LAYERS){if(L.load&&L.jobs.length&&d>L.load)L.jobs.splice(0).forEach(f=>f());L.group.visible=!L.maxD||d<L.maxD;}};
 {const dw=new THREE.Mesh(new THREE.PlaneGeometry(3000000,3000000),new THREE.MeshBasicMaterial({colorWrite:false}));dw.rotation.x=-Math.PI/2;dw.renderOrder=-40;scene.add(dw);} // глубина воды: прячет подводную часть корпусов
 // тени от судов и понтонов на снимке
 const shadowCatch=new THREE.Mesh(new THREE.PlaneGeometry(700,640),new THREE.ShadowMaterial({opacity:0.32}));
@@ -494,7 +497,7 @@ const ease=t=>t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const loop=()=>{requestAnimationFrame(loop);
   if(tween){const k=Math.min(1,(performance.now()-tween.t0)/tween.dur),e=ease(k);
     cam.position.lerpVectors(tween.fp,tween.to.pos,e);ctr.target.lerpVectors(tween.ft,tween.to.tgt,e);ctr.update();dirty=true;if(k>=1)tween=null;}
-  if(!dirty)return;dirty=false;sky.position.copy(cam.position);{const d=cam.position.distanceTo(ctr.target);scene.fog.near=Math.max(1600,d*1.6);scene.fog.far=Math.max(9000,d*5.5);}
+  if(!dirty)return;dirty=false;sky.position.copy(cam.position);{const d=cam.position.distanceTo(ctr.target);scene.fog.near=Math.max(1600,d*1.6);scene.fog.far=Math.max(9000,d*5.5);lod(d);}
   renderer.render(scene,cam);placeLabels();
   const s=document.getElementById('spin');if(s)s.remove();};
 loop();
