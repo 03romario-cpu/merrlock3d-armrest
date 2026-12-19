@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Плавучий причал · Севастополь Merrlock3D</title>
+<style>
+/* VOICE: коротко, по делу, цифры в метрах
+   IDEA: причал целиком, как на схеме, но в объёме — можно облететь со всех сторон
+   PICTURE: светлые бетонные понтоны с деревянным брусом на бирюзовой воде, яхты у пальцев, цепи уходят к якорям на дне
+   COLOUR and TYPE: светлое небо, бирюзовая вода, панели графитовые как на остальных страницах
+   LAYOUT: сцена на весь экран, сверху карточка состава, внизу панель видов и слоёв */
+:root{color-scheme:dark;--bar:rgba(20,21,24,.86);--line:rgba(255,255,255,.14);--ink:#eceae6;--sub:#b9b7b1;--red:#e2382b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#cfdde6;color:var(--ink);overflow:hidden;font-family:system-ui,sans-serif}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#spin{position:fixed;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid rgba(20,21,24,.2);border-top-color:#141518;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+#err{position:fixed;inset:0;display:none;place-items:center;font-size:15px;color:#141518;padding:24px;text-align:center}
+.card{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));max-width:min(340px,calc(100% - 24px));padding:12px 14px;border-radius:14px;background:var(--bar);border:1px solid var(--line);font-size:14px;line-height:1.4}
+.card .k{color:var(--sub);font-size:13px}
+.card b{display:block;font-size:17px;margin-top:2px}
+.card ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:3px;font-variant-numeric:tabular-nums}
+.card li{display:flex;gap:8px}
+.card li i{flex:none;width:12px;height:12px;margin-top:4px;border-radius:3px}
+.card .tip{margin-top:8px;color:var(--sub);font-size:13px}
+.card button{all:unset;cursor:pointer;color:var(--sub);font-size:13px;margin-top:6px;text-decoration:underline;text-underline-offset:3px}
+.card.min ul,.card.min .tip{display:none}
+body:has(#m3dCookie) .card{top:max(84px,env(safe-area-inset-top))}
+.lbl{position:fixed;left:0;top:0;padding:3px 8px;border-radius:8px;background:rgba(20,21,24,.88);border:1px solid rgba(255,255,255,.3);color:#fff;font:600 13px system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+.bar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 14px;padding:10px 14px;border-radius:16px;background:var(--bar);border:1px solid var(--line);max-width:calc(100% - 24px)}
+.grp{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
+.sep{width:1px;height:28px;background:var(--line)}
+.ic{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.ic svg{width:22px;height:22px}
+.tx{height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 14px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.tx[aria-pressed=true]{background:var(--ink);color:#17181b}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media(max-width:600px){.sep{display:none}.tx{padding:0 11px;font-size:13px}.card{font-size:13px}.card b{font-size:15px}.bar{gap:8px;padding:8px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<!-- metrika:start -->
+<script>
+(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();
+for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}
+k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=114994614','ym');
+ym(114994614,'init',{ssr:true,clickmap:true,referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true});
+document.addEventListener('DOMContentLoaded',function(){
+  var turned=false;
+  document.addEventListener('pointerdown',function(ev){
+    if(!turned&&ev.target&&ev.target.tagName==='CANVAS'){turned=true;ym(114994614,'reachGoal','model_rotate');}
+  },true);
+  document.addEventListener('click',function(ev){
+    var b=ev.target&&ev.target.closest&&ev.target.closest('button');
+    if(b){ym(114994614,'reachGoal','model_button',{button:(b.getAttribute('aria-label')||b.textContent||'').trim().slice(0,40)});}
+  },true);
+  var seen=false;try{seen=localStorage.getItem('m3d_cookie')==='1';}catch(e){}
+  if(seen)return;
+  var n=document.createElement('div');n.id='m3dCookie';
+  n.innerHTML='<span>Сайт считает посещения через Яндекс Метрику и использует для этого cookies.</span><button type="button">Понятно</button>';
+  document.body.appendChild(n);
+  n.querySelector('button').addEventListener('click',function(ev){ev.stopPropagation();try{localStorage.setItem('m3d_cookie','1');}catch(e){}n.remove();});
+});
+</script>
+<style>
+#m3dCookie{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;
+  max-width:calc(100% - 24px);padding:8px 8px 8px 14px;border-radius:12px;background:rgba(20,21,24,.86);border:1px solid rgba(255,255,255,.14);
+  color:#d8d6d1;font:13px/1.35 system-ui,sans-serif}
+#m3dCookie button{flex:none;min-height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#eceae6;font:inherit;cursor:pointer}
+#m3dCookie button:focus-visible{outline:2px solid #e2382b;outline-offset:2px}
+</style>
+<noscript><div><img src="https://mc.yandex.ru/watch/114994614" style="position:absolute;left:-9999px" alt=""></div></noscript>
+<!-- metrika:end -->
+</head>
+<body>
+<div id="stage"></div>
+<div id="spin" aria-label="Загрузка"></div>
+<div id="err">3D-сцена не загрузилась. Обновите страницу.</div>
+<div id="labels"></div>
+<div class="card" id="card">
+  <div class="k">Севастополь · у причала № 152</div>
+  <b>Плавучий причал, 52 м</b>
+  <ul>
+    <li><i style="background:#d9d5cc"></i>4 понтона МПС 12/3 — 12 × 3 м</li>
+    <li><i style="background:#c9c3b6"></i>2 понтона 12 × 4,3 м — голова причала</li>
+    <li><i style="background:#b98d5c"></i>3 пальца для швартовки, 10 м</li>
+    <li><i style="background:#8d939b"></i>Переходной мост на набережную</li>
+    <li><i style="background:#3a3e44"></i>11 якорей на цепях</li>
+  </ul>
+  <div class="tip">Крутите пальцем или мышью. Двумя пальцами или колесом — приблизить, правой кнопкой — сдвинуть.</div>
+  <button id="bCard" type="button">Свернуть</button>
+</div>
+<div class="bar">
+  <div class="grp" id="views" role="group" aria-label="Вид">
+    <button class="tx" data-view="iso" aria-pressed="true">Общий</button>
+    <button class="tx" data-view="top" aria-pressed="false">Сверху</button>
+    <button class="tx" data-view="shore" aria-pressed="false">С берега</button>
+    <button class="tx" data-view="sea" aria-pressed="false">С воды</button>
+  </div>
+  <span class="sep"></span>
+  <div class="grp">
+    <button class="tx" id="bWater" aria-pressed="true">Вода</button>
+    <button class="tx" id="bBoats" aria-pressed="true">Суда</button>
+    <button class="tx" id="bLbl" aria-pressed="true">Подписи</button>
+    <button class="ic" id="bReset" aria-label="Сбросить вид" title="Сбросить вид"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+// Сцена в метрах. X — на восток (к берегу), Z — на юг, Y — вверх, вода на Y=0.
+// Раскладка снята со схемы: голова 2 × 12×4,3 у X=−4,3…0, линия 4 × МПС 12/3 от X=0 до X=48.
+const fail=e=>{console.error(e);const s=document.getElementById('spin');if(s)s.remove();document.getElementById('err').style.display='grid';};
+if(!window.THREE||!THREE.OrbitControls){fail('libs');}
+else{
+const C=h=>new THREE.Color(h).convertSRGBToLinear();
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const airFog=new THREE.Fog(C('#e0eaf0'),220,760),seaFog=new THREE.Fog(C('#2a6b80'),2,70);scene.fog=airFog;
+const cam=new THREE.PerspectiveCamera(40,1,0.3,6000);
+const ctr=new THREE.OrbitControls(cam,renderer.domElement);
+ctr.minPolarAngle=0;ctr.maxPolarAngle=Math.PI;ctr.screenSpacePanning=true;ctr.minDistance=4;ctr.maxDistance=460;
+ctr.rotateSpeed=0.8;ctr.zoomSpeed=1.1;ctr.panSpeed=0.9;
+let dirty=true;ctr.addEventListener('change',()=>{dirty=true;});
+
+// ---------- небо и отражения ----------
+const skyGeo=(r)=>{const g=new THREE.SphereGeometry(r,48,24);const pa=g.attributes.position;const col=[];
+  const top=C('#7aaed6'),hor=C('#e3edf2'),low=C('#b9c9d1');
+  for(let i=0;i<pa.count;i++){const y=pa.getY(i)/r;const c=new THREE.Color();
+    if(y>0)c.copy(hor).lerp(top,Math.pow(y,0.55));else c.copy(hor).lerp(low,Math.min(1,-y*3));col.push(c.r,c.g,c.b);}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return g;};
+const sky=new THREE.Mesh(skyGeo(3000),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false}));
+sky.renderOrder=-10;scene.add(sky);
+{const es=new THREE.Scene();es.add(new THREE.Mesh(skyGeo(50),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+ const sun=new THREE.Mesh(new THREE.SphereGeometry(2,16,8),new THREE.MeshBasicMaterial({color:new THREE.Color(2.6,2.4,2.2)}));sun.position.set(-26,30,18);es.add(sun);
+ const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,0.01).texture;pm.dispose();}
+scene.add(new THREE.HemisphereLight(0xe6f1ff,0x8f8670,0.55));
+const sunL=new THREE.DirectionalLight(0xfff1df,1.35);sunL.position.set(-60,80,45);sunL.target.position.set(20,0,0);
+sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);
+Object.assign(sunL.shadow.camera,{left:-62,right:62,top:50,bottom:-50,near:10,far:260});sunL.shadow.bias=-0.0004;sunL.shadow.normalBias=0.03;
+scene.add(sunL,sunL.target);
+
+// ---------- материалы ----------
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:C(c),roughness:0.85,metalness:0},o));
+const mat={
+  concrete:M('#c9c5bc',{roughness:0.92}),deck:M('#dcd8cf',{roughness:0.9}),head:M('#cfc9bc',{roughness:0.9}),
+  timber:M('#8e6340',{roughness:0.75}),finger:M('#b98d5c',{roughness:0.8}),fingerSide:M('#9fa3a6',{roughness:0.8}),
+  steel:M('#a5abb2',{metalness:0.75,roughness:0.35}),galv:M('#c2c6ca',{metalness:0.6,roughness:0.4}),
+  white:M('#f3f3f0',{roughness:0.35}),offwhite:M('#e7e6e1',{roughness:0.5}),
+  teak:M('#b88a58',{roughness:0.7}),navy:M('#24405e',{roughness:0.6}),
+  glass:new THREE.MeshPhysicalMaterial({color:C('#1b2530'),roughness:0.08,metalness:0.2,clearcoat:1,clearcoatRoughness:0.05,envMapIntensity:1.2}),
+  block:M('#9b978e',{roughness:0.95}),pave:M('#cdc6b6',{roughness:0.95}),wall:M('#a29a89',{roughness:0.95}),
+  seabed:M('#8c8670',{roughness:1}),leaf:M('#5d7c44',{roughness:0.9}),trunk:M('#6b5440',{roughness:0.9}),
+  hull:new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.32,metalness:0}),
+};
+
+// ---------- вода и дно ----------
+const DEPTH=7; // глубина, м — условная, для показа якорения
+const waveTex=(()=>{const N=256,data=new Uint8Array(N*N*4);const h=new Float32Array(N*N);
+  const waves=[[3,1,1,0.3],[1,4,0.8,1.1],[5,-2,0.5,2.0],[-3,5,0.45,0.7],[7,3,0.3,2.6],[2,-7,0.3,4.1],[9,-5,0.18,1.7],[-6,-9,0.15,5.2],[11,8,0.12,0.4],[13,-2,0.1,3.3]];
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let s=0;for(const [a,b,amp,ph] of waves)s+=amp*Math.sin(2*Math.PI*(a*x+b*y)/N+ph);h[y*N+x]=s;}
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=h[y*N+(x+1)%N]-h[y*N+(x+N-1)%N],dy=h[((y+1)%N)*N+x]-h[((y+N-1)%N)*N+x];
+    const n=new THREE.Vector3(-dx*6,-dy*6,1).normalize();const i=(y*N+x)*4;data[i]=(n.x*0.5+0.5)*255;data[i+1]=(n.y*0.5+0.5)*255;data[i+2]=(n.z*0.5+0.5)*255;data[i+3]=255;}
+  const t=new THREE.DataTexture(data,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(110,110);t.needsUpdate=true;return t;})();
+const waterMat=new THREE.MeshPhysicalMaterial({color:C('#17627e'),transparent:true,opacity:0.7,roughness:0.16,metalness:0,envMapIntensity:0.85,
+  normalMap:waveTex,normalScale:new THREE.Vector2(0.07,0.07),depthWrite:false,side:THREE.DoubleSide});
+const water=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),waterMat);water.rotation.x=-Math.PI/2;water.renderOrder=5;scene.add(water);
+const seabed=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),mat.seabed);seabed.rotation.x=-Math.PI/2;seabed.position.y=-DEPTH;seabed.receiveShadow=true;scene.add(seabed);
+
+// ---------- берег ----------
+const shore=[[110,-130],[61.2,-13.8],[56.6,-2.6],[54.5,2.5],[51.9,8.9],[49.7,10.4],[46.8,11.6],[46.3,13.2],[46.3,21],[44.4,24],[43.9,34.2],[46.8,36.1],[49.0,37.4],[55.6,38.6],[55.6,69.4],[58,78.8],[64,140],[260,140],[260,-130]];
+const QUAY=1.6;
+{const sh=new THREE.Shape();shore.forEach(([x,z],i)=>i?sh.lineTo(x,z):sh.moveTo(x,z));
+ const g=new THREE.ExtrudeGeometry(sh,{depth:QUAY+DEPTH+0.5,bevelEnabled:false,curveSegments:1});
+ g.rotateX(Math.PI/2);g.translate(0,QUAY,0);
+ const land=new THREE.Mesh(g,[mat.pave,mat.wall]);land.receiveShadow=true;land.castShadow=true;scene.add(land);
+ // кромка набережной
+ const pts=shore.slice(0,16).map(([x,z])=>new THREE.Vector3(x,QUAY+0.06,z));
+ for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];const len=a.distanceTo(b);
+   const m=new THREE.Mesh(new THREE.BoxGeometry(len,0.14,0.6),mat.block);m.position.copy(a).add(b).multiplyScalar(0.5);
+   m.rotation.y=-Math.atan2(b.z-a.z,b.x-a.x);m.receiveShadow=true;scene.add(m);}
+ // деревья вдоль набережной
+ const tree=(x,z,s)=>{const g=new THREE.Group();const t=new THREE.Mesh(new THREE.CylinderGeometry(0.18*s,0.25*s,3*s,8),mat.trunk);t.position.y=1.5*s;
+   const c=new THREE.Mesh(new THREE.IcosahedronGeometry(2.4*s,1),mat.leaf);c.position.y=4.3*s;c.scale.set(1,1.15,1);
+   const c2=new THREE.Mesh(new THREE.IcosahedronGeometry(1.7*s,1),mat.leaf);c2.position.set(0.9*s,5.6*s,0.4*s);
+   g.add(t,c,c2);g.traverse(o=>{o.castShadow=true;});g.position.set(x,QUAY,z);scene.add(g);};
+ [[77,-40,1],[72.5,-30,0.9],[67,-20,1.1],[66,-8,0.95],[60,17,1.05],[58,27,0.9],[62,46,1],[62,57,1.1],[63,68,0.95],[85,-34,1.2],[82,-14,1.1],[80,8,1.2],[78,30,1.1],[80,52,1.2]].forEach(a=>tree(...a));}
+
+// ---------- понтоны ----------
+const FB=0.6,HH=1.2;           // надводный борт и высота понтона, м
+const pontoons=new THREE.Group();scene.add(pontoons);
+const sh=o=>{o.castShadow=true;o.receiveShadow=true;return o;};
+const pontoon=(x0,x1,z0,z1,deckMat,fenders)=>{const g=new THREE.Group();
+  const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2;
+  const body=sh(new THREE.Mesh(new THREE.BoxGeometry(w,HH-0.06,d),mat.concrete));body.position.set(cx,FB-HH/2-0.03,cz);
+  const top=sh(new THREE.Mesh(new THREE.BoxGeometry(w-0.04,0.06,d-0.04),deckMat));top.position.set(cx,FB-0.03,cz);
+  g.add(body,top);
+  const fb=(len,alongX,px,pz)=>{const m=sh(new THREE.Mesh(new THREE.BoxGeometry(alongX?len:0.14,0.22,alongX?0.14:len),mat.timber));m.position.set(px,FB-0.18,pz);g.add(m);};
+  if(fenders.includes('n'))fb(w,true,cx,z0-0.07);
+  if(fenders.includes('s'))fb(w,true,cx,z1+0.07);
+  if(fenders.includes('w'))fb(d,false,x0-0.07,cz);
+  if(fenders.includes('e'))fb(d,false,x1+0.07,cz);
+  pontoons.add(g);return g;};
+// кнехт
+const cleatGeo=(()=>{const a=new THREE.BoxGeometry(0.16,0.06,0.12);a.translate(0,0.03,0);const b=new THREE.CylinderGeometry(0.035,0.035,0.34,8);b.rotateZ(Math.PI/2);b.translate(0,0.13,0);
+  const c=new THREE.CylinderGeometry(0.04,0.05,0.1,8);c.translate(0,0.08,0);return [a,b,c];})();
+const cleat=(x,z,rotY)=>{const g=new THREE.Group();cleatGeo.forEach(ge=>g.add(sh(new THREE.Mesh(ge,mat.galv))));g.position.set(x,FB,z);g.rotation.y=rotY||0;pontoons.add(g);};
+// голова причала 2 × 12×4,3
+pontoon(-4.3,-0.02,-12,-0.03,mat.head,'nwe');
+pontoon(-4.3,-0.02,0.03,12,mat.head,'swe');
+// основная линия 4 × МПС 12/3
+for(let i=0;i<4;i++)pontoon(12*i+0.03,12*(i+1)-0.03,-1.5,1.5,mat.deck,i===3?'nse':'ns');
+for(let i=0;i<4;i++)for(const dx of [1.2,6,10.8])for(const z of [-1.32,1.32])cleat(12*i+dx,z,0);
+for(const z of [-11,-6,-1.2,1.2,6,11])cleat(-4.12,z,Math.PI/2);
+for(const z of [-11,-6,6,11])cleat(-0.2,z,Math.PI/2);
+// пальцы 10 × 1,2 м с северной стороны
+const FFB=0.45;
+for(const x of [16.4,28.4,40.4]){const g=new THREE.Group();
+  const b=sh(new THREE.Mesh(new THREE.BoxGeometry(1.2,0.8,10),mat.fingerSide));b.position.set(x,FFB-0.4,-6.55);
+  const t=sh(new THREE.Mesh(new THREE.BoxGeometry(1.2,0.05,10),mat.finger));t.position.set(x,FFB+0.025,-6.55);g.add(b,t);
+  for(const z of [-3.5,-7.5,-11.2])for(const s of [-1,1]){const c=new THREE.Group();cleatGeo.forEach(ge=>c.add(sh(new THREE.Mesh(ge,mat.galv))));c.position.set(x+s*0.48,FFB+0.05,z);c.rotation.y=Math.PI/2;g.add(c);}
+  pontoons.add(g);}
+// переходной мост на набережную
+{const x0=48.05,x1=57.4,y0=FB,y1=QUAY+0.02,W=1.65;const len=Math.hypot(x1-x0,y1-y0),ang=Math.atan2(y1-y0,x1-x0);
+ const g=new THREE.Group();g.position.set(x0,y0,0);g.rotation.z=ang;
+ const deckM=sh(new THREE.Mesh(new THREE.BoxGeometry(len,0.1,W),mat.teak));deckM.position.set(len/2,0.05,0);g.add(deckM);
+ for(const s of [-1,1]){const beam=sh(new THREE.Mesh(new THREE.BoxGeometry(len,0.26,0.08),mat.galv));beam.position.set(len/2,-0.02,s*W/2);g.add(beam);
+   for(const hy of [0.55,1.05]){const r=sh(new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,len,8),mat.galv));r.rotation.z=Math.PI/2;r.position.set(len/2,hy,s*(W/2-0.02));g.add(r);}
+   const n=Math.round(len/1.15);for(let k=0;k<=n;k++){const p=sh(new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.05,8),mat.galv));p.position.set(len*k/n,0.53,s*(W/2-0.02));g.add(p);}
+   for(let k=0;k<n;k++){const a=new THREE.Vector3(len*k/n,0.1,0),b=new THREE.Vector3(len*(k+1)/n,1.0,0);if(k%2)[a.y,b.y]=[b.y,a.y];
+     const dl=a.distanceTo(b);const r=sh(new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,dl,6),mat.galv));r.position.copy(a).add(b).multiplyScalar(0.5);r.position.z=s*(W/2-0.02);r.rotation.z=Math.atan2(b.y-a.y,b.x-a.x)-Math.PI/2;g.add(r);}}
+ pontoons.add(g);}
+
+// ---------- якорение ----------
+const anchorsG=new THREE.Group();scene.add(anchorsG);
+const chainTex=(()=>{const c=document.createElement('canvas');c.width=64;c.height=8;const x=c.getContext('2d');
+  x.fillStyle='#2e3237';x.fillRect(0,0,64,8);x.fillStyle='#c7ccd2';x.fillRect(4,1,22,6);x.fillStyle='#8e949b';x.fillRect(36,2,22,4);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;})();
+const BED=-DEPTH;
+const anchors=[ // [точка крепления на понтоне], [якорь на дне]
+  [[-4.3,-11.8],[-26.4,-17.7]],[[-4.3,0],[-26.4,5.8]],[[-4.3,11.8],[-26.4,17.6]],
+  [[0,-11.8],[22.2,-17.7]],[[0,11.8],[22.2,17.6]],
+  [[12,-1.5],[6.2,-23.6]],[[24,-1.5],[18.2,-23.6]],[[36,-1.5],[30.2,-23.6]],
+  [[12,1.5],[6.2,23.6]],[[24,1.5],[18.2,23.6]],[[36,1.5],[30.2,23.6]]];
+const blockGeo=new THREE.BoxGeometry(1.4,0.9,1.4);
+anchors.forEach(([a,b])=>{
+  const A=new THREE.Vector3(a[0],-0.35,a[1]),B=new THREE.Vector3(b[0],BED+0.9,b[1]);
+  const dir=new THREE.Vector3(B.x-A.x,0,B.z-A.z).normalize();A.addScaledVector(dir,0.08);
+  const pts=[];const s0=0.58;
+  for(let i=0;i<=40;i++){const s=i/40;const p=new THREE.Vector3().lerpVectors(A,B,s);
+    if(s<s0){const u=s/s0;p.y=A.y+(BED+0.07-A.y)*(1-(1-u)*(1-u));}else if(s<0.96)p.y=BED+0.07;else p.y=BED+0.07+(B.y-BED-0.07)*((s-0.96)/0.04);
+    pts.push(p);}
+  const curve=new THREE.CatmullRomCurve3(pts);const len=curve.getLength();
+  const tm=new THREE.MeshStandardMaterial({map:chainTex.clone(),roughness:0.55,metalness:0.6});tm.map.needsUpdate=true;tm.map.repeat.set(len/0.42,1);
+  const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,140,0.065,6,false),tm);tube.castShadow=true;anchorsG.add(tube);
+  const blk=new THREE.Mesh(blockGeo,mat.block);blk.position.set(b[0],BED+0.45,b[1]);blk.rotation.y=-Math.atan2(dir.z,dir.x);blk.castShadow=blk.receiveShadow=true;anchorsG.add(blk);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(0.16,0.035,6,14),mat.steel);ring.position.set(b[0],BED+0.95,b[1]);anchorsG.add(ring);
+});
+
+// ---------- суда ----------
+const boats=new THREE.Group();scene.add(boats);
+const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+// корпус: x от кормы (0) к носу (L), z поперёк, y вверх от ватерлинии
+function hull(o){
+  const {L,B,H,D,sheer,bow,tr,rake}=o;const N=44;
+  const hb=t=>t<1-bow?B/2*(tr+(1-tr)*smooth(0,0.35,t)):B/2*Math.pow(Math.max(0,1-Math.pow((t-(1-bow))/bow,2)),0.62);
+  const deckY=t=>H+sheer*t*t, keelY=t=>-D+(D+0.08)*smooth(1-bow*0.85,1,t);
+  const prof=v=>v<0.6?1-0.07*v/0.6:0.93*Math.pow(1-(v-0.6)/0.4,1.15);
+  const rings=[];
+  for(let i=0;i<N;i++){const t=i/(N-1);const top=deckY(t),bot=keelY(t),half=Math.max(hb(t),0.0005);
+    const cl=y=>Math.min(top-0.01,Math.max(bot+0.01,y));
+    const ys=[top,(top+cl(0.36))/2,cl(0.36),cl(0.12),cl(0.12)-(cl(0.12)-bot)*0.35,cl(0.12)-(cl(0.12)-bot)*0.7,bot];
+    const w=smooth(1-bow,1,t);
+    const side=ys.map(y=>{const v=(top-y)/Math.max(top-bot,1e-3);return [t*L-rake*v*w,y,half*prof(v)];});
+    const ring=side.map(([x,y,z])=>[x,y,z]);for(let k=side.length-2;k>=0;k--){const [x,y,z]=side[k];ring.push([x,y,-z]);}
+    rings.push(ring);}
+  const pos=[],idx=[],R=rings[0].length;
+  rings.forEach(r=>r.forEach(p=>pos.push(...p)));
+  for(let i=0;i<N-1;i++)for(let k=0;k<R-1;k++){const a=i*R+k,b=a+1,c=a+R,d=c+1;idx.push(a,b,c,b,d,c);}
+  let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  // транец — отдельными вершинами, чтобы угол был острым
+  const tp=rings[0];const tpos=[],tidx=[];const cy=tp.reduce((s,p)=>s+p[1],0)/R;tpos.push(tp[0][0],cy,0);tp.forEach(p=>tpos.push(...p));
+  for(let k=0;k<R-1;k++)tidx.push(0,2+k,1+k);tidx.push(0,1,R);
+  let tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(tpos,3));tg.setIndex(tidx);tg.computeVertexNormals();
+  g=g.toNonIndexed();tg=tg.toNonIndexed();
+  const merged=new THREE.BufferGeometry();const P=[],Nn=[],Cc=[];
+  const col={top:C(o.color||'#f4f4f1'),stripe:C(o.stripe||'#1d2f4a'),bot:C(o.bottom||'#2a3240')};
+  for(const ge of [g,tg]){const p=ge.attributes.position.array,n=ge.attributes.normal.array;
+    for(let i=0;i<p.length;i+=9){const yc=(p[i+1]+p[i+4]+p[i+7])/3;const c=yc>0.35?col.top:yc>0.12?col.stripe:col.bot;
+      for(let j=0;j<9;j++){P.push(p[i+j]);Nn.push(n[i+j]);}for(let j=0;j<3;j++)Cc.push(c.r,c.g,c.b);}}
+  merged.setAttribute('position',new THREE.Float32BufferAttribute(P,3));merged.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));merged.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));
+  // палуба
+  const dp=[],di=[];for(let i=0;i<N;i++){const r=rings[i];const t=i/(N-1);const cam_=deckY(t)+0.02*B;dp.push(...r[0],r[0][0],cam_,0,r[0][0],r[0][1],-r[0][2]);}
+  for(let i=0;i<N-1;i++){const a=i*3,b=a+3;di.push(a,b,a+1,a+1,b,b+1,a+1,b+1,a+2,a+2,b+1,b+2);}
+  const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.Float32BufferAttribute(dp,3));dg.setIndex(di);dg.computeVertexNormals();
+  const grp=new THREE.Group();
+  grp.add(sh(new THREE.Mesh(merged,mat.hull)),sh(new THREE.Mesh(dg,o.deck||mat.offwhite)));
+  grp.userData={deckY,L};return grp;}
+// надстройка: план со скруглённым носом, выдавлен вверх
+function cabin(x0,x1,hw,front,y,h,m,bev=0.07){const s=new THREE.Shape();
+  s.moveTo(x0,-hw);s.lineTo(x1-front,-hw);s.quadraticCurveTo(x1,-hw*0.32,x1,0);s.quadraticCurveTo(x1,hw*0.32,x1-front,hw);s.lineTo(x0,hw);s.lineTo(x0,-hw);
+  const g=new THREE.ExtrudeGeometry(s,{depth:h,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:2,curveSegments:10});
+  g.rotateX(-Math.PI/2);g.translate(0,y,0);return sh(new THREE.Mesh(g,m));}
+const box=(x0,x1,y0,y1,hw,m)=>{const b=sh(new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,2*hw),m));b.position.set((x0+x1)/2,(y0+y1)/2,0);return b;};
+const rod=(a,b,r,m)=>{const A=new THREE.Vector3(...a),Bv=new THREE.Vector3(...b);const l=A.distanceTo(Bv);const g=new THREE.CylinderGeometry(r,r,l,8);
+  const o=new THREE.Mesh(g,m);o.position.copy(A).add(Bv).multiplyScalar(0.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),Bv.clone().sub(A).normalize());o.castShadow=true;return o;};
+// постановка: x, z кормы; dir: 'n' — нос на север, 's' — на юг, 'n' для яхты у головы
+const place=(g,x,zStern,dir)=>{g.rotation.y=dir==='n'?Math.PI/2:-Math.PI/2;g.position.set(x,0,zStern);boats.add(g);return g;};
+
+function motorYacht(){const L=18,B=5.1;const g=hull({L,B,H:1.55,D:1.0,sheer:0.5,bow:0.42,tr:0.93,rake:1.7,stripe:'#1d2f4a'});
+  g.add(box(-0.9,0.15,0.28,0.4,2.25,mat.teak));
+  g.add(cabin(4.3,13,2.1,2.6,1.6,1.75,mat.white),cabin(4.25,13.05,2.14,2.6,2.45,0.55,mat.glass,0.05));
+  g.add(cabin(0.4,4.4,2.35,0.01,1.6,0.06,mat.teak,0));
+  g.add(cabin(6.2,11.4,1.85,2.0,3.5,0.85,mat.white),cabin(6.15,11.45,1.88,2.0,3.78,0.3,mat.glass,0.05));
+  g.add(cabin(5.5,9.4,1.7,0.6,4.95,0.08,mat.offwhite));for(const s of [-1,1]){g.add(rod([5.8,4.4,s*1.5],[6.2,4.95,s*1.5],0.04,mat.steel));}
+  g.add(cabin(13.4,15.6,1.25,1.0,1.85,0.18,mat.offwhite,0.05));
+  return g;}
+function bigYacht(){const L=30,B=6.4;const g=hull({L,B,H:2.1,D:1.6,sheer:0.7,bow:0.4,tr:0.93,rake:2.6,stripe:'#2b3b4d'});
+  g.add(box(-1.2,0.2,0.32,0.45,2.9,mat.teak));
+  g.add(cabin(0.5,6,2.95,0.01,2.12,0.06,mat.teak,0));
+  g.add(cabin(5.5,22.5,2.75,3.4,2.12,2.1,mat.white),cabin(5.45,22.55,2.79,3.4,2.95,0.62,mat.glass,0.05));
+  g.add(cabin(9,20.5,2.45,3.0,4.3,1.9,mat.white),cabin(8.95,20.55,2.49,3.0,4.95,0.7,mat.glass,0.05));
+  g.add(cabin(11.5,17.5,2.0,1.2,6.25,0.12,mat.offwhite));
+  for(const s of [-1,1])for(const x of [12,16.6])g.add(rod([x,6.2,s*1.75],[x,6.3,s*1.75],0.05,mat.steel));
+  g.add(rod([15,6.35,0],[15,8.2,0],0.07,mat.white),rod([14.3,7.6,0],[15.7,7.6,0],0.04,mat.white));
+  g.add(cabin(22.8,26.2,1.6,1.4,2.55,0.16,mat.offwhite,0.05));
+  return g;}
+function sailboat(){const L=12,B=3.6;const g=hull({L,B,H:1.0,D:0.55,sheer:0.3,bow:0.5,tr:0.96,rake:0.5,stripe:'#1d2f4a'});
+  g.add(box(4.6,6.2,-2.0,-0.4,0.09,mat.navy),box(4.4,6.6,-2.25,-1.95,0.22,mat.navy),box(0.6,1.4,-1.3,-0.3,0.05,mat.navy));
+  g.add(cabin(0.5,4.1,1.3,0.01,1.0,0.05,mat.teak,0));
+  g.add(cabin(4.1,8.4,1.2,1.4,1.0,0.42,mat.offwhite),cabin(4.6,8.2,1.23,1.3,1.18,0.16,mat.glass,0.03));
+  const mx=6.8,top=16.2;g.add(rod([mx,1.3,0],[mx,top,0],0.085,mat.steel));
+  g.add(rod([mx,2.6,0],[1.3,2.6,0],0.06,mat.steel),rod([mx-0.2,2.82,0],[1.6,2.82,0],0.2,mat.navy));
+  g.add(rod([mx,top,0],[11.85,1.2,0],0.012,mat.steel),rod([mx,top-0.2,0],[0.1,1.0,0],0.012,mat.steel));
+  for(const s of [-1,1])g.add(rod([mx,top-5,0],[mx-0.4,1.25,s*1.65],0.01,mat.steel));
+  return g;}
+function smallBoat(){const L=7,B=2.6;const g=hull({L,B,H:0.9,D:0.45,sheer:0.25,bow:0.45,tr:0.92,rake:0.7,stripe:'#8a96a3',bottom:'#38404a'});
+  g.add(cabin(2.9,4.1,0.55,0.2,0.92,0.85,mat.white,0.04),cabin(3.85,4.25,0.58,0.15,1.75,0.35,mat.glass,0.02));
+  g.add(cabin(1.6,2.5,0.7,0.01,0.92,0.42,mat.offwhite,0.05));
+  return g;}
+function solarBoat(){const L=12,B=4.0;const g=hull({L,B,H:1.0,D:0.55,sheer:0.25,bow:0.32,tr:0.95,rake:0.5,stripe:'#1f4f8a'});
+  g.add(cabin(2.2,9.6,1.75,1.4,1.0,1.8,mat.white),cabin(2.15,9.65,1.79,1.4,1.85,0.75,mat.glass,0.04));
+  g.add(box(1.3,10.5,2.86,2.98,1.92,mat.offwhite));
+  for(const s of [-1,1])g.add(rod([1.5,1.0,s*1.8],[1.5,2.86,s*1.8],0.04,mat.steel));
+  const c=document.createElement('canvas');c.width=128;c.height=256;const x=c.getContext('2d');x.fillStyle='#e9ecef';x.fillRect(0,0,128,256);
+  for(let i=0;i<2;i++)for(let j=0;j<5;j++){x.fillStyle='#1f4f9a';x.fillRect(8+i*60,8+j*49,52,42);x.strokeStyle='#5f8ed0';x.lineWidth=1;
+    for(let k=1;k<4;k++){x.beginPath();x.moveTo(8+i*60+k*13,8+j*49);x.lineTo(8+i*60+k*13,50+j*49);x.stroke();}}
+  const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;
+  const pan=new THREE.Mesh(new THREE.PlaneGeometry(3.5,8.6),new THREE.MeshStandardMaterial({map:tex,roughness:0.25,metalness:0.2}));
+  pan.rotation.set(-Math.PI/2,0,Math.PI/2);pan.position.set(5.9,3.0,0);pan.receiveShadow=true;g.add(pan);
+  return g;}
+// у головы — большая яхта, нос на север
+place(bigYacht(),-8.0,15,'n');
+// с севера у пальцев: катер, катер с солнечной крышей, парусник, катер, два парусника
+place(smallBoat(),14.2,-2.15,'n');place(solarBoat(),19.6,-2.15,'n');place(sailboat(),25.4,-2.15,'n');
+place(smallBoat(),30.9,-2.15,'n');place(sailboat(),37.6,-2.15,'n');place(sailboat(),43.2,-2.15,'n');
+// с юга кормой к понтону: три моторные яхты
+place(motorYacht(),29.9,2.95,'s');place(motorYacht(),36.5,2.95,'s');place(motorYacht(),42.9,2.95,'s');
+
+// ---------- подписи на палубе ----------
+const lblG=new THREE.Group();scene.add(lblG);
+const deckText=(str,x,z,w,h,rot)=>{const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const t=c.getContext('2d');
+  t.fillStyle='rgba(40,42,46,0.88)';t.font=`700 ${Math.round(c.height*0.62)}px system-ui,sans-serif`;t.textAlign='center';t.textBaseline='middle';t.fillText(str,c.width/2,c.height/2+2);
+  const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=8;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tex,transparent:true,roughness:0.9,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  m.rotation.set(-Math.PI/2,0,rot||0);m.position.set(x,FB+0.005,z);m.receiveShadow=true;lblG.add(m);};
+for(let i=0;i<4;i++)deckText('МПС 12/3',12*i+6,0,7.2,1.6);
+deckText('12 × 4,3',-2.16,-6,7,1.6,Math.PI/2);deckText('12 × 4,3',-2.16,6,7,1.6,Math.PI/2);
+const labelsEl=document.getElementById('labels');const htmlLabels=[];
+const addLabel=(p,text)=>{const el=document.createElement('div');el.className='lbl';el.textContent=text;labelsEl.appendChild(el);htmlLabels.push({el,p:new THREE.Vector3(...p)});};
+addLabel([47.5,QUAY+0.3,29],'причал № 152');addLabel([-4,FB+0.2,-24],'якоря на цепях');
+const vv=new THREE.Vector3();
+const placeLabels=()=>{const w=stage.clientWidth,h=stage.clientHeight;
+  const el=(cam.position.y-ctr.target.y)/Math.max(1e-3,cam.position.distanceTo(ctr.target)); // у самой воды подписи мешают — прячем
+  for(const L of htmlLabels){
+  if(!lblG.visible||el<0.2){L.el.style.display='none';continue;}
+  vv.copy(L.p).project(cam);const vis=vv.z<1&&Math.abs(vv.x)<1.05&&Math.abs(vv.y)<1.05;L.el.style.display=vis?'block':'none';
+  if(vis)L.el.style.transform=`translate(${(vv.x+1)/2*w}px,${(1-vv.y)/2*h}px) translate(-50%,-50%)`;}};
+// подпись «якоря» ставим над серединой западной группы цепей
+htmlLabels[1].p.set(6,-3,-15);
+
+// ---------- виды ----------
+const T0=new THREE.Vector3(20,-0.5,2);
+const VIEWS={
+  iso:{pos:[-30,40,64],tgt:[21,-1,1]},
+  top:{pos:[20,108,0.02],tgt:[20,0,0]},
+  shore:{pos:[63,6.5,7],tgt:[18,0,0]},
+  sea:{pos:[-52,7,-34],tgt:[22,0,3]},
+};
+// свободная область экрана: справа от карточки и над панелью — туда ставим центр сцены
+const card=document.getElementById('card'),bar=document.querySelector('.bar');
+let free={w:1,h:1};
+const frame=()=>{const W=stage.clientWidth,H=stage.clientHeight;
+  const cr=card.getBoundingClientRect(),br=bar.getBoundingClientRect();
+  const left=(W>=760&&!card.classList.contains('min'))?cr.right+8:0;const bottom=Math.max(0,H-br.top+6);
+  const top=(W<760)?Math.min(H*0.25,cr.bottom+6):0;
+  free={w:W-left,h:H-bottom-top};const cx=left+free.w/2,cy=top+free.h/2;
+  cam.setViewOffset(W,H,W/2-cx,H/2-cy,W,H);cam.updateProjectionMatrix();dirty=true;};
+const scaleFor=()=>{const a=free.w/free.h;const k=stage.clientHeight/free.h;return (a<1.5?Math.pow(1.5/a,0.82):1)*Math.pow(k,0.7)*0.85;};
+let tween=null;
+const goView=(k,instant)=>{const v=VIEWS[k];const tg=new THREE.Vector3(...v.tgt);const off=new THREE.Vector3(...v.pos).sub(tg).multiplyScalar(scaleFor());
+  const to={pos:tg.clone().add(off),tgt:tg};
+  if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){cam.position.copy(to.pos);ctr.target.copy(to.tgt);ctr.update();dirty=true;return;}
+  tween={t0:performance.now(),dur:850,fp:cam.position.clone(),ft:ctr.target.clone(),to};
+  document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===k)));};
+document.querySelectorAll('#views button').forEach(b=>b.addEventListener('click',()=>{if(stage.clientWidth<760&&!card.classList.contains('min'))setCard(true);goView(b.dataset.view);}));
+document.getElementById('bReset').addEventListener('click',()=>goView('iso'));
+renderer.domElement.addEventListener('pointerdown',()=>{tween=null;document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed','false'));});
+const tog=(id,fn)=>{const b=document.getElementById(id);b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));fn(on);dirty=true;});};
+tog('bWater',on=>{water.visible=on;});
+tog('bBoats',on=>{boats.visible=on;});
+tog('bLbl',on=>{lblG.visible=on;});
+const bCard=document.getElementById('bCard');
+const setCard=min=>{card.classList.toggle('min',min);bCard.textContent=min?'Состав причала':'Свернуть';frame();};
+bCard.addEventListener('click',()=>setCard(!card.classList.contains('min')));
+if(stage.clientWidth<600)setCard(true);
+
+const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;frame();};
+new ResizeObserver(size).observe(stage);size();
+goView('iso',true);
+const ease=t=>t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const loop=()=>{requestAnimationFrame(loop);
+  if(tween){const k=Math.min(1,(performance.now()-tween.t0)/tween.dur),e=ease(k);
+    cam.position.lerpVectors(tween.fp,tween.to.pos,e);ctr.target.lerpVectors(tween.ft,tween.to.tgt,e);ctr.update();dirty=true;if(k>=1)tween=null;}
+  if(!dirty)return;dirty=false;scene.fog=cam.position.y<0?seaFog:airFog;renderer.render(scene,cam);placeLabels();
+  const s=document.getElementById('spin');if(s)s.remove();};
+loop();
+}
+}
+</script>
+</body>
+</html>
