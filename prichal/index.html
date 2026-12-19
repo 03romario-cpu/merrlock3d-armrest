@@ -128,9 +128,9 @@ const scene=new THREE.Scene();
 const airFog=new THREE.Fog(C('#e0eaf0'),220,760),seaFog=new THREE.Fog(C('#2a6b80'),2,70);scene.fog=airFog;
 const cam=new THREE.PerspectiveCamera(40,1,0.3,6000);
 const ctr=new THREE.OrbitControls(cam,renderer.domElement);
-ctr.minPolarAngle=0;ctr.maxPolarAngle=Math.PI;ctr.screenSpacePanning=true;ctr.minDistance=4;ctr.maxDistance=460;
+ctr.minPolarAngle=0;ctr.maxPolarAngle=1.5; // камера не уходит под водуctr.screenSpacePanning=true;ctr.minDistance=4;ctr.maxDistance=460;
 ctr.rotateSpeed=0.8;ctr.zoomSpeed=1.1;ctr.panSpeed=0.9;
-let dirty=true;ctr.addEventListener('change',()=>{dirty=true;});
+let dirty=true;ctr.addEventListener('change',()=>{if(ctr.target.y<-1){ctr.target.y=-1;}if(cam.position.y<0.8){cam.position.y=0.8;}dirty=true;});
 
 // ---------- небо и отражения ----------
 const skyGeo=(r)=>{const g=new THREE.SphereGeometry(r,48,24);const pa=g.attributes.position;const col=[];
