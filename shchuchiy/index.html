@@ -48,6 +48,17 @@ body:has(#m3dCookie) .card{top:max(84px,env(safe-area-inset-top))}
 #note2{position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 76px);transform:translateX(-50%);display:none;max-width:calc(100% - 24px);padding:6px 10px;border-radius:10px;background:var(--bar);border:1px solid var(--line);font-size:12px;color:var(--sub);text-align:center}
 body.editing #note2{display:none!important}
 @media(max-width:760px){body.editing .card{display:none}.ed{left:12px;right:12px;width:auto}}
+.flyp{position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 84px);transform:translateX(-50%);width:min(460px,calc(100% - 24px));padding:12px 14px;border-radius:14px;background:var(--bar);border:1px solid var(--line);font-size:13px;display:grid;gap:8px;z-index:6}
+.flyp[hidden]{display:none}.flyp .k{color:var(--sub)}.flyp b{font-size:15px}
+#flyui{position:fixed;inset:0;display:none;pointer-events:none;z-index:7}
+body.flying #flyui{display:block}
+#flycap{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);color:#fff;font:700 clamp(22px,4.2vw,44px) system-ui,sans-serif;text-shadow:0 0 6px rgba(0,0,0,.8),0 2px 14px rgba(0,0,0,.6);white-space:nowrap;transition:opacity .2s}
+#fStop{position:absolute;right:16px;bottom:max(16px,env(safe-area-inset-bottom));pointer-events:auto;background:var(--bar)}
+body.flying .card,body.flying .bar,body.flying .ed,body.flying #note2,body.flying .flyp{display:none!important}
+#recui{position:fixed;inset:0;display:none;place-items:center;background:#141518;z-index:20;padding:16px}
+body.recording #recui{display:grid}
+.recin{display:grid;gap:12px;justify-items:center;width:min(720px,100%);color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+#recbox{width:100%}
 .bar{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 14px;padding:10px 14px;border-radius:16px;background:var(--bar);border:1px solid var(--line);max-width:calc(100% - 24px)}
 .grp{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
 .sep{width:1px;height:28px;background:var(--line)}
@@ -123,6 +134,14 @@ document.addEventListener('DOMContentLoaded',function(){
   <div class="eh">Тяните причал по воде, чтобы переместить.<span class="kb"> На клавиатуре: стрелки — сдвиг на 1 м, Q / E — поворот на 1°, с Shift — в 5 раз больше.</span></div>
   <div class="erow"><button class="sm" id="eLink">Скопировать ссылку</button><button class="sm" id="eReset">Вернуть как в проекте</button></div>
 </div>
+<div class="flyp" id="flypanel" hidden>
+  <b>Полёт из Москвы в залив Щучий</b>
+  <div class="k">Около 85 секунд: над Кремлём, взлёт, 4 200 км над Россией, Иркутск и пролёт над причалами, как с вертолёта.</div>
+  <div class="erow"><button class="sm" id="fPlay">Смотреть</button><button class="sm" id="fRec916">Видео 9:16 (Reels)</button><button class="sm" id="fRec169">Видео 16:9</button></div>
+  <div class="k">Видео пишется кадр за кадром и скачивается файлом MP4. Это займёт несколько минут — вкладку не закрывайте. Работает в Chrome или Edge на компьютере.</div>
+</div>
+<div id="flyui"><div id="flycap"></div><button class="sm" id="fStop">Остановить полёт</button></div>
+<div id="recui"><div class="recin"><div id="rectxt">Запись видео…</div><div id="recbox"></div><button class="sm" id="rCancel">Отменить</button></div></div>
 <div id="note2">Раскладка изменена по ссылке. Чтобы вернуть проект, откройте «Редактор» → «Вернуть как в проекте».</div>
 <div id="attr">Спутник: Esri, Vantor, Earthstar Geographics</div>
 <div class="bar">
@@ -140,6 +159,7 @@ document.addEventListener('DOMContentLoaded',function(){
     <button class="tx" id="bLine" aria-pressed="true">Контур</button>
     <button class="tx" id="bLbl" aria-pressed="true">Номера</button>
     <button class="tx" id="bEdit" aria-pressed="false">Редактор</button>
+    <button class="tx" id="bFly">Полёт из Москвы</button>
     <button class="ic" id="bReset" aria-label="Сбросить вид" title="Сбросить вид"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
   </div>
 </div>
@@ -196,31 +216,38 @@ const [LON0,LAT0]=LAYOUT.pin;const MX=111320*Math.cos(LAT0*Math.PI/180),MY=11057
 const ll2t=(lon,lat,z)=>{const n=2**z,s=Math.sin(lat*Math.PI/180);return [(lon+180)/360*n,(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n];};
 const t2ll=(x,y,z)=>{const n=2**z;return [x/n*360-180,Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI];};
 const loc=(lon,lat)=>[(lon-LON0)*MX,(lat-LAT0)*MY];
-// уровни снимка: дальние грузятся, когда камера отходит, и каждый уровень виден только на своём масштабе — без заплаток другого цвета
-const LAYERS=[{z:6,c:[60,40],r:[900000,900000],load:50000},{z:8,c:[60,40],r:[320000,320000],load:20000},{z:10,c:[45000,-20000],r:[125000,82000],load:5000,maxD:900000},
-  {z:12,c:[60,40],r:[13000,13000],load:1500,maxD:70000},{z:14,x:[-3200,3600],y:[-3200,3600],maxD:22000},{z:16,x:[-1000,1250],y:[-900,1250],maxD:8000},{z:17,x:[-620,780],y:[-430,800],maxD:8000},{z:18,x:[-250,360],y:[-215,300],maxD:8000}];
+// ---------- снимок: плитки грузятся вокруг точки, куда смотрит камера; чем ближе — тем детальнее (как в картах) ----------
 const maxAniso=renderer.capabilities.getMaxAnisotropy();
 const tl=new THREE.TextureLoader();tl.setCrossOrigin('anonymous');
 const ground=new THREE.Group();scene.add(ground);
-let tilesTotal=0,tilesDone=0,tilesBad=0;
-const tileProgress=()=>{prog.style.width=(100*tilesDone/tilesTotal)+'%';if(tilesDone>=tilesTotal)setTimeout(()=>{prog.style.opacity=0;},400);
-  if(tilesBad>tilesTotal*0.3)document.getElementById('note').style.display='block';};
-LAYERS.forEach((L,li)=>{const far=!!L.load;const X=L.x||[L.c[0]-L.r[0],L.c[0]+L.r[0]],Y=L.y||[L.c[1]-L.r[1],L.c[1]+L.r[1]];
-  L.group=new THREE.Group();ground.add(L.group);L.jobs=[];
-  const a=ll2t(LON0+X[0]/MX,LAT0+Y[1]/MY,L.z),b=ll2t(LON0+X[1]/MX,LAT0+Y[0]/MY,L.z);
-  for(let ty=Math.floor(a[1]);ty<=Math.floor(b[1]);ty++)for(let tx=Math.floor(a[0]);tx<=Math.floor(b[0]);tx++){
-    const c=[[tx,ty],[tx+1,ty],[tx,ty+1],[tx+1,ty+1]].map(([x,y])=>loc(...t2ll(x,y,L.z)));
-    const g=new THREE.BufferGeometry();
-    g.setAttribute('position',new THREE.Float32BufferAttribute(c.flatMap(([x,y])=>[x,0,-y]),3));
-    g.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,0,0,1,0],2));g.setIndex([0,2,1,1,2,3]);
-    const m=new THREE.MeshBasicMaterial({color:C(far?'#3f5a4c':'#4d6b63'),toneMapped:false,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
-    const mesh=new THREE.Mesh(g,m);mesh.renderOrder=li-60;L.group.add(mesh);
-    const go=()=>tl.load(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${L.z}/${ty}/${tx}`,t=>{
-      t.encoding=THREE.sRGBEncoding;t.anisotropy=maxAniso;m.map=t;m.color.set(0xffffff);m.needsUpdate=true;if(!far){tilesDone++;tileProgress();}dirty=true;},
-      undefined,()=>{if(!far){tilesDone++;tilesBad++;tileProgress();}});
-    if(far)L.jobs.push(go);else{tilesTotal++;go();}}
-});
-const lod=d=>{for(const L of LAYERS){if(L.load&&L.jobs.length&&d>L.load)L.jobs.splice(0).forEach(f=>f());L.group.visible=!L.maxD||d<L.maxD;}};
+{const base=new THREE.Mesh(new THREE.PlaneGeometry(2.4e7,2.4e7),new THREE.MeshBasicMaterial({color:C('#3c5345'),toneMapped:false,depthTest:false,depthWrite:false}));
+ base.rotation.x=-Math.PI/2;base.renderOrder=-90;scene.add(base);}
+const TILES=new Map(),queue=[];let active=0,tOk=0,tFail=0,tick=0;const MAXC=12;
+const tUrl=T=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${T.z}/${T.y}/${T.x}`;
+function makeTile(z,x,y){const c=[[x,y],[x+1,y],[x,y+1],[x+1,y+1]].map(([a,b])=>loc(...t2ll(a,b,z)));
+  const cx=(c[0][0]+c[3][0])/2,cy=(c[0][1]+c[3][1])/2; // вершины от центра плитки — без дрожания вдали от начала координат
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(c.flatMap(([px,py])=>[px-cx,0,-(py-cy)]),3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,0,0,1,0],2));g.setIndex([0,2,1,1,2,3]);
+  const m=new THREE.MeshBasicMaterial({toneMapped:false,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
+  const mesh=new THREE.Mesh(g,m);mesh.position.set(cx,0,-cy);mesh.renderOrder=z-80;mesh.visible=false;mesh.matrixAutoUpdate=false;mesh.updateMatrix();
+  return {z,x,y,mesh,state:0,seen:0,prio:0};}
+function want(z,x,y,prio){const n=2**z;if(y<0||y>=n)return;x=((x%n)+n)%n;const k=z+'/'+x+'/'+y;let T=TILES.get(k);
+  if(!T){T=makeTile(z,x,y);TILES.set(k,T);}T.seen=tick;if(!T.mesh.parent)ground.add(T.mesh);
+  if(T.state===0){T.state=1;T.prio=prio;queue.push(T);}else if(T.state===1)T.prio=Math.min(T.prio,prio);}
+function pump(){if(!queue.length)return;queue.sort((a,b)=>a.prio-b.prio);
+  while(active<MAXC&&queue.length){const T=queue.shift();if(T.seen<tick){T.state=0;continue;}active++;
+    tl.load(tUrl(T),tex=>{active--;tex.encoding=THREE.sRGBEncoding;tex.anisotropy=maxAniso;T.mesh.material.map=tex;T.mesh.material.needsUpdate=true;T.mesh.visible=true;T.state=2;tOk++;dirty=true;pump();},
+      undefined,()=>{active--;T.state=3;tFail++;if(tFail>25&&tOk===0)document.getElementById('note').style.display='block';pump();});}}
+const tilesPending=()=>{let n=0;for(const T of TILES.values())if(T.seen===tick&&T.state<2)n++;return n;};
+// fx,fy — точка на карте (местные метры), d — расстояние камеры до неё, hpx — высота кадра в пикселях
+function updateTiles(fx,fy,d,hpx){tick++;const lon=LON0+fx/MX,lat=LAT0+fy/MY;
+  const mpp=Math.max(d,30)*0.689/hpx;const zf=Math.max(3,Math.min(18,Math.ceil(Math.log2(156543*Math.cos(lat*Math.PI/180)/mpp)-0.35)));
+  for(let z=zf;z>=Math.max(1,zf-7);z--){const [tx,ty]=ll2t(lon,lat,z);const ix=Math.floor(tx),iy=Math.floor(ty),R=z===zf?3:2;
+    for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++)want(z,ix+dx,iy+dy,Math.hypot(dx,dy)+(zf-z)*0.05);}
+  for(const T of TILES.values())if(T.seen!==tick&&T.mesh.parent)ground.remove(T.mesh);
+  if(TILES.size>1100){const old=[...TILES.values()].filter(T=>T.seen<tick-40&&T.state!==1).sort((a,b)=>a.seen-b.seen).slice(0,TILES.size-800);
+    for(const T of old){if(T.mesh.material.map)T.mesh.material.map.dispose();T.mesh.material.dispose();T.mesh.geometry.dispose();TILES.delete(T.z+'/'+T.x+'/'+T.y);}}
+  pump();const p=tilesPending();prog.style.opacity=p?1:0;prog.style.width=p?(100*(1-p/Math.max(p,49)))+'%':'100%';}
 {const dw=new THREE.Mesh(new THREE.PlaneGeometry(3000000,3000000),new THREE.MeshBasicMaterial({colorWrite:false}));dw.rotation.x=-Math.PI/2;dw.renderOrder=-40;scene.add(dw);} // глубина воды: прячет подводную часть корпусов
 // тени от судов и понтонов на снимке
 const shadowCatch=new THREE.Mesh(new THREE.PlaneGeometry(700,640),new THREE.ShadowMaterial({opacity:0.32}));
@@ -390,13 +417,17 @@ const lineG=new THREE.Group();scene.add(lineG);
 const vv=new THREE.Vector3();let showLbl=true;
 const PLACES=[['Иркутск',52.287,104.281],['Ангарск',52.544,103.888],['Шелехов',52.210,104.099],['Усолье-Сибирское',52.753,103.645],['Хомутово',52.465,104.397],
   ['Листвянка',51.855,104.870],['Большое Голоустное',52.029,105.400],['Култук',51.723,103.703],['Слюдянка',51.656,103.719],['Байкальск',51.518,104.146],['Бабушкин',51.714,105.860],
-  ['озеро Байкал',51.86,105.62,'lake'],['Иркутское водохранилище',52.08,104.60,'lake']].map(([t,la,lo,k])=>{const el=document.createElement('div');el.className='plc'+(k?' lake':'');el.textContent=t;labelsEl.appendChild(el);
-    const [x,y]=loc(lo,la);return {el,v:W(x,y,0)};});
+  ['Москва',55.7558,37.6173],['Казань',55.7963,49.1088],['Екатеринбург',56.8389,60.6057],['Омск',54.9885,73.3242],['Новосибирск',55.0084,82.9357],['Красноярск',56.0153,92.8932],
+  ['Кремль',55.7520,37.6175,'near'],['Москва-река',55.7470,37.6420,'nearlake'],
+  ['озеро Байкал',51.86,105.62,'lake'],['Иркутское водохранилище',52.08,104.60,'lake']].map(([t,la,lo,k])=>{const el=document.createElement('div');
+    const lake=!!k&&k.includes('lake'),near=!!k&&k.startsWith('near');el.className='plc'+(lake?' lake':'');el.textContent=t;labelsEl.appendChild(el);
+    const [x,y]=loc(lo,la);return {el,t,lake,v:W(x,y,0),min:near?0:9000,max:near?9000:Infinity};});
+let curD=600;
 const siteEl=document.createElement('div');siteEl.className='lbl site';siteEl.textContent='Причалы · залив Щучий';labelsEl.appendChild(siteEl);const siteV=W(60,40,0);
 const put=(el,v,disp)=>{vv.copy(v).project(cam);const w=stage.clientWidth,h=stage.clientHeight;const vis=vv.z<1&&Math.abs(vv.x)<1.05&&Math.abs(vv.y)<1.05;
   el.style.display=vis?disp:'none';if(vis)el.style.transform=`translate(${(vv.x+1)/2*w}px,${(1-vv.y)/2*h}px) translate(-50%,-50%)`;};
-const placeLabels=()=>{const w=stage.clientWidth,h=stage.clientHeight;const d=cam.position.distanceTo(ctr.target);
-  for(const P of PLACES){if(d<9000)P.el.style.display='none';else put(P.el,P.v,'block');}
+const placeLabels=()=>{const w=stage.clientWidth,h=stage.clientHeight;const d=curD;
+  for(const P of PLACES){if(d<P.min||d>P.max)P.el.style.display='none';else put(P.el,P.v,'block');}
   if(d<2600)siteEl.style.display='none';else put(siteEl,siteV,'grid');
   for(const p of piers){const el=p.el;if(!showLbl||d>3500){el.style.display='none';continue;}
     vv.copy(p.tip);p.group.localToWorld(vv);vv.project(cam);const vis=vv.z<1&&Math.abs(vv.x)<1.05&&Math.abs(vv.y)<1.05;el.style.display=vis?'grid':'none';
@@ -490,15 +521,125 @@ window.addEventListener('keydown',e=>{if(!editOn||!sel||e.target.closest('button
 loadSet(parseHash()||DEF);
 if(location.hash.includes('p='))document.getElementById('note2').style.display='block';
 
-const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;frame();};
+// ---------- полёт из Москвы: путь по точкам (долгота, широта, высота), скорость растёт с высотой — низко медленно, как вертолёт ----------
+const FLY_PTS=[[37.600,55.7478,280],[37.632,55.7484,330],[37.70,55.751,900],[37.95,55.75,6000],[39.5,55.72,40000],[43.5,55.72,120000],[49.1,55.79,160000],
+  [60.6,56.84,170000],[73.4,55.0,170000],[82.9,55.03,170000],[92.9,56.0,160000],[100.5,53.6,80000],[103.5,52.62,15000],[104.15,52.36,3000],[104.30,52.27,900],[104.375,52.235,350]]
+  .map(([lo,la,a])=>[...loc(lo,la),a]).concat([[-900,900,200],[40,200,150],[150,-120,130],[320,-300,170],[430,-290,290]]);
+const T_FLY=82,T_END=T_FLY+2.5;
+const FLY=(()=>{const K=2500;const Q=FLY_PTS.map(([x,y,a])=>[x,y,K*Math.log(a)]);
+  const sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,s)=>a.map(v=>v*s),len=a=>Math.hypot(...a);
+  const QQ=[sub(mul(Q[0],2),Q[1]),...Q,sub(mul(Q[Q.length-1],2),Q[Q.length-2])];
+  const S=[];const knot=[];
+  for(let i=0;i<Q.length-1;i++){const [P0,P1,P2,P3]=QQ.slice(i,i+4);const tj=(t,a,b)=>t+Math.pow(Math.max(len(sub(b,a)),1e-6),0.5);
+    const t0=0,t1=tj(t0,P0,P1),t2=tj(t1,P1,P2),t3=tj(t2,P2,P3);knot.push(S.length);
+    for(let k=0;k<400;k++){const t=t1+(t2-t1)*k/400;
+      const A1=add(mul(P0,(t1-t)/(t1-t0)),mul(P1,(t-t0)/(t1-t0))),A2=add(mul(P1,(t2-t)/(t2-t1)),mul(P2,(t-t1)/(t2-t1))),A3=add(mul(P2,(t3-t)/(t3-t2)),mul(P3,(t-t2)/(t3-t2)));
+      const B1=add(mul(A1,(t2-t)/(t2-t0)),mul(A2,(t-t0)/(t2-t0))),B2=add(mul(A2,(t3-t)/(t3-t1)),mul(A3,(t-t1)/(t3-t1)));
+      S.push(add(mul(B1,(t2-t)/(t2-t1)),mul(B2,(t-t1)/(t2-t1))));}}
+  S.push(Q[Q.length-1]);knot.push(S.length-1);
+  const n=S.length,X=new Float64Array(n),Y=new Float64Array(n),A=new Float64Array(n),Tm=new Float64Array(n);
+  for(let i=0;i<n;i++){X[i]=S[i][0];Y[i]=S[i][1];A[i]=Math.max(110,Math.exp(S[i][2]/K));}
+  let acc=0;const dt=[0];for(let i=1;i<n;i++){const d=Math.hypot(X[i]-X[i-1],Y[i]-Y[i-1])+Math.abs(A[i]-A[i-1])*0.6;const a=(A[i]+A[i-1])/2;
+    const v=Math.pow(a,1.05)*(1-0.45*Math.exp(-a/1500));acc+=d/v;dt.push(acc);}
+  for(let i=0;i<n;i++)Tm[i]=dt[i]/acc*T_FLY;
+  return {X,Y,A,Tm,n,tKnot:knot.map(i=>Tm[i])};})();
+const flyAt=t=>{const {X,Y,A,Tm,n}=FLY;t=Math.max(0,Math.min(T_FLY,t));let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(Tm[m]<=t)lo=m;else hi=m;}
+  const f=(t-Tm[lo])/Math.max(1e-9,Tm[hi]-Tm[lo]);return {x:X[lo]+(X[hi]-X[lo])*f,y:Y[lo]+(Y[hi]-Y[lo])*f,a:A[lo]+(A[hi]-A[lo])*f};};
+const heading=t=>{const p=flyAt(t),q=flyAt(Math.min(T_FLY,t+1.2));let dx=q.x-p.x,dy=q.y-p.y;
+  if(Math.hypot(dx,dy)<0.5){const r=flyAt(Math.max(0,t-1.2));dx=p.x-r.x;dy=p.y-r.y;}return Math.atan2(dy,dx);};
+const SITE_T=new THREE.Vector3(125,0,-85); // туда же смотрит вид «Общий» — после полёта управление продолжается без скачка
+const tSite0=FLY.tKnot[FLY_PTS.length-4]; // пролёт над причалами
+const sstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+const flyPose=t=>{const p=flyAt(t);const pos=W(p.x,p.y,p.a);
+  const pitch=(15+37*sstep(Math.log10(150),Math.log10(150000),Math.log10(p.a)))*Math.PI/180;
+  const h=heading(t),D=p.a/Math.tan(pitch);const look=W(p.x+Math.cos(h)*D,p.y+Math.sin(h)*D,0);
+  look.lerp(SITE_T,sstep(tSite0+1.0,T_FLY,t));
+  let dh=heading(Math.min(T_FLY,t+0.25))-heading(Math.max(0,t-0.25));dh=Math.atan2(Math.sin(dh),Math.cos(dh));
+  const roll=Math.max(-0.3,Math.min(0.3,dh*1.1))*(1-sstep(T_FLY-3,T_FLY,t));
+  const shake=Math.max(0,1-p.a/2500)*(1-sstep(T_FLY-2,T_FLY,t));
+  return {pos,look,roll,shake,alt:p.a};};
+const applyPose=t=>{const P=flyPose(Math.min(t,T_FLY));cam.up.set(0,1,0);cam.position.copy(P.pos);
+  if(P.shake>0){cam.position.y+=P.shake*(0.35*Math.sin(t*1.9)+0.2*Math.sin(t*4.7+1));cam.position.x+=P.shake*0.25*Math.sin(t*1.3+2);}
+  cam.lookAt(P.look);cam.rotateZ(P.roll+P.shake*0.004*Math.sin(t*2.3));if(P.shake>0)cam.rotateX(P.shake*0.003*Math.sin(t*3.1+0.5));
+  cam.updateMatrixWorld();return P;};
+// точка на земле в центре кадра — вокруг неё грузим снимок
+const _r=new THREE.Raycaster(),_c=new THREE.Vector2(0,0),_pl=new THREE.Plane(new THREE.Vector3(0,1,0),0),_hp=new THREE.Vector3();
+const camFocus=()=>{_r.setFromCamera(_c,cam);const ok=_r.ray.intersectPlane(_pl,_hp);const h=Math.max(1,cam.position.y);
+  if(!ok||_hp.distanceTo(cam.position)>h*6){const f=new THREE.Vector3();cam.getWorldDirection(f);f.y=0;f.normalize();_hp.copy(cam.position).addScaledVector(f,h*2);_hp.y=0;}
+  return {x:_hp.x,y:-_hp.z,d:_hp.distanceTo(cam.position)};};
+// подписи-титры для полёта
+const CAPS=[[0.6,5.5,'Москва'],[22,29,'≈ 4 200 км на восток'],[47,54,'Иркутск'],[T_FLY-5.5,T_END,'Понтонные причалы · залив Щучий']];
+const capAt=t=>{for(const [a,b,s] of CAPS)if(t>=a&&t<=b)return {s,o:Math.min(1,(t-a)/0.8,(b-t)/0.8)};return null;};
+
+let flying=null,recording=null;
+const flyUi=document.getElementById('flyui'),flyCap=document.getElementById('flycap'),flyPanel=document.getElementById('flypanel');
+document.getElementById('bFly').addEventListener('click',()=>{flyPanel.hidden=!flyPanel.hidden;});
+const stopFly=done=>{if(!flying)return;flying=null;document.body.classList.remove('flying');ctr.enabled=true;cam.up.set(0,1,0);if(done===true){ctr.target.copy(SITE_T);ctr.update();}else{frame();goView('iso',true);}
+  document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed','false'));frame();dirty=true;};
+document.getElementById('fPlay').addEventListener('click',()=>{flyPanel.hidden=true;if(editOn)setEdit(false);tween=null;ctr.enabled=false;cam.clearViewOffset();cam.updateProjectionMatrix();
+  document.body.classList.add('flying');flying={t0:performance.now()};});
+document.getElementById('fStop').addEventListener('click',stopFly);
+
+// ---------- запись видео: кадр за кадром, каждый ждёт, пока загрузится снимок — поэтому видео плавное, а запись идёт дольше реального времени ----------
+const loadScript=src=>new Promise((ok,no)=>{if(window.Mp4Muxer)return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s);});
+const recUi=document.getElementById('recui'),recTxt=document.getElementById('rectxt'),recBox=document.getElementById('recbox');
+let recCancel=false;document.getElementById('rCancel').addEventListener('click',()=>{recCancel=true;});
+function drawOverlay(g,Wd,H,t){const d=camFocus().d;const sc=H/1080;const v=new THREE.Vector3();
+  const txt=(s,x,y,size,color,italic)=>{g.font=`${italic?'italic ':''}600 ${size}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';
+    g.lineWidth=size*0.28;g.strokeStyle='rgba(0,0,0,.65)';g.strokeText(s,x,y);g.fillStyle=color;g.fillText(s,x,y);};
+  const proj=p=>{v.copy(p).project(cam);return (v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05)?[(v.x+1)/2*Wd,(1-v.y)/2*H]:null;};
+  for(const P of PLACES){if(d<P.min||d>P.max)continue;const q=proj(P.v);if(q)txt(P.t,q[0],q[1],(P.lake?24:23)*sc,P.lake?'#cfe6ff':'#fff',P.lake);}
+  if(d>2600){const q=proj(siteV);if(q){g.font=`700 ${24*sc}px system-ui,sans-serif`;const w=g.measureText(siteEl.textContent).width+28*sc;const h=40*sc;
+    g.fillStyle='rgba(20,21,24,.88)';g.strokeStyle='#e3262b';g.lineWidth=3*sc;g.beginPath();g.roundRect?g.roundRect(q[0]-w/2,q[1]-h/2,w,h,h/2):g.rect(q[0]-w/2,q[1]-h/2,w,h);g.fill();g.stroke();
+    g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(siteEl.textContent,q[0],q[1]+1);}}
+  else if(showLbl)for(const p of piers){v.copy(p.tip);p.group.localToWorld(v);const q=proj(v);if(!q)continue;const r=17*sc;
+    g.fillStyle='rgba(20,21,24,.9)';g.strokeStyle='#f2d23c';g.lineWidth=3*sc;g.beginPath();g.arc(q[0],q[1],r,0,7);g.fill();g.stroke();
+    g.fillStyle='#fff';g.font=`700 ${19*sc}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(p.n),q[0],q[1]+1);}
+  const c=capAt(t);if(c){g.globalAlpha=c.o;txt(c.s,Wd/2,H*(Wd<H?0.78:0.8),(Wd<H?64:56)*sc*(Wd<H?0.62:1),'#fff');g.globalAlpha=1;}
+  g.font=`500 ${13*sc}px system-ui,sans-serif`;g.textAlign='right';g.textBaseline='bottom';g.fillStyle='rgba(255,255,255,.8)';g.fillText('Спутник: Esri, Vantor, Earthstar Geographics',Wd-12*sc,H-8*sc);}
+async function record(Wd,H){flyPanel.hidden=true;
+  if(!('VideoEncoder' in window)){alert('Запись видео работает в Chrome или Edge на компьютере. Посмотреть полёт можно кнопкой «Смотреть».');return;}
+  try{await loadScript('https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js');}catch(e){alert('Не загрузилась библиотека для MP4. Проверьте интернет.');return;}
+  let cfg=null;for(const codec of ['avc1.640033','avc1.4d0033','avc1.640028','avc1.42E034']){const c={codec,width:Wd,height:H,bitrate:10e6,framerate:30};
+    try{if((await VideoEncoder.isConfigSupported(c)).supported){cfg=c;break;}}catch(e){}}
+  if(!cfg){alert('Этот браузер не умеет кодировать видео H.264. Попробуйте Chrome на компьютере.');return;}
+  const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:Wd,height:H},fastStart:'in-memory'});
+  let encErr=null;const enc=new VideoEncoder({output:(ch,meta)=>muxer.addVideoChunk(ch,meta),error:e=>{encErr=e;}});enc.configure(cfg);
+  if(editOn)setEdit(false);tween=null;flying=null;recCancel=false;recording=true;ctr.enabled=false;document.body.classList.add('recording');
+  const pr=renderer.getPixelRatio();renderer.setPixelRatio(1);renderer.setSize(Wd,H,false);cam.aspect=Wd/H;cam.clearViewOffset();cam.updateProjectionMatrix();
+  const comp=document.createElement('canvas');comp.width=Wd;comp.height=H;const g=comp.getContext('2d');recBox.innerHTML='';recBox.appendChild(comp);
+  comp.style.cssText=`max-width:100%;max-height:min(62vh,${Wd<H?'62vh':'40vh'});border-radius:10px;display:block;margin:0 auto`;
+  const FPS=30,N=Math.ceil(T_END*FPS);const t0=performance.now();
+  for(let i=0;i<N&&!recCancel&&!encErr;i++){const t=i/FPS;applyPose(t);prepFrame(H);
+    const tw=performance.now();while(tilesPending()>0&&performance.now()-tw<5000){await new Promise(r=>setTimeout(r,25));pump();}
+    renderer.render(scene,cam);g.drawImage(renderer.domElement,0,0,Wd,H);drawOverlay(g,Wd,H,t);
+    const vf=new VideoFrame(comp,{timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)});enc.encode(vf,{keyFrame:i%60===0});vf.close();
+    while(enc.encodeQueueSize>4)await new Promise(r=>setTimeout(r,4));
+    if(i%5===0){const el=(performance.now()-t0)/1000,left=el/(i+1)*(N-i-1);recTxt.textContent=`Запись видео: ${Math.round(100*i/N)}% · осталось ~${Math.max(1,Math.round(left/60))} мин`;await new Promise(r=>setTimeout(r,0));}}
+  let ok=!recCancel&&!encErr;
+  try{await enc.flush();}catch(e){ok=false;}enc.close();
+  renderer.setPixelRatio(pr);document.body.classList.remove('recording');recording=null;ctr.enabled=true;size();ctr.target.copy(SITE_T);cam.up.set(0,1,0);ctr.update();dirty=true;
+  if(ok){muxer.finalize();const blob=new Blob([muxer.target.buffer],{type:'video/mp4'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download=`Полёт Москва - залив Щучий ${Wd<H?'9x16':'16x9'}.mp4`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},60000);}
+  else if(encErr)alert('Запись прервалась: '+encErr.message);}
+document.getElementById('fRec916').addEventListener('click',()=>record(1080,1920));
+document.getElementById('fRec169').addEventListener('click',()=>record(1920,1080));
+
+const size=()=>{if(recording)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;frame();};
 new ResizeObserver(size).observe(stage);size();
 goView('iso',true);
 const ease=t=>t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
-const loop=()=>{requestAnimationFrame(loop);
+const hpx=()=>Math.min(renderer.domElement.height,1100);
+function prepFrame(h){sky.position.copy(cam.position);const F=(flying||recording)?camFocus():{x:ctr.target.x,y:-ctr.target.z,d:cam.position.distanceTo(ctr.target)};
+  curD=F.d;scene.fog.near=Math.max(1600,F.d*1.6);scene.fog.far=Math.max(9000,F.d*5.5);updateTiles(F.x,F.y,F.d,h);}
+let lastTiles=0;
+const loop=()=>{requestAnimationFrame(loop);if(recording)return;
+  if(flying){const t=(performance.now()-flying.t0)/1000;applyPose(t);prepFrame(hpx());renderer.render(scene,cam);placeLabels();
+    const c=capAt(t);flyCap.textContent=c?c.s:'';flyCap.style.opacity=c?c.o:0;if(t>T_END)stopFly(true);return;}
   if(tween){const k=Math.min(1,(performance.now()-tween.t0)/tween.dur),e=ease(k);
     cam.position.lerpVectors(tween.fp,tween.to.pos,e);ctr.target.lerpVectors(tween.ft,tween.to.tgt,e);ctr.update();dirty=true;if(k>=1)tween=null;}
-  if(!dirty)return;dirty=false;sky.position.copy(cam.position);{const d=cam.position.distanceTo(ctr.target);scene.fog.near=Math.max(1600,d*1.6);scene.fog.far=Math.max(9000,d*5.5);lod(d);}
-  renderer.render(scene,cam);placeLabels();
+  const now=performance.now();if(!dirty&&!(now-lastTiles>400&&tilesPending()))return;dirty=false;lastTiles=now;
+  prepFrame(hpx());renderer.render(scene,cam);placeLabels();
   const s=document.getElementById('spin');if(s)s.remove();};
 loop();
 }
