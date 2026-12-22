@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div class="bar">
   <div class="grp">
     <button class="ic" id="bScan" aria-pressed="true" aria-label="Скан" title="Скан"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></button>
-    <button class="ic" id="bGhost" aria-pressed="true" aria-label="Прозрачный скан" title="Прозрачный скан"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2.5"/></svg></button>
+    <button class="ic" id="bGhost" aria-pressed="false" aria-label="Прозрачный скан" title="Прозрачный скан"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2.5"/></svg></button>
     <button class="ic" id="bReset" aria-label="Сбросить вид" title="Сбросить вид"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
   </div>
 </div>
@@ -124,7 +124,7 @@ const ctr=new THREE.OrbitControls(cam,renderer.domElement);ctr.enableDamping=tru
 scene.add(new THREE.HemisphereLight(0xffffff,0x40444a,0.55));
 const head=new THREE.DirectionalLight(0xffffff,0.75);head.position.set(0.3,0.6,1);cam.add(head);
 const top=new THREE.DirectionalLight(0xffffff,0.25);top.position.set(0,1,0.3);scene.add(top);
-const scanMat=new THREE.MeshStandardMaterial({color:0x3aa64a,roughness:0.9,side:THREE.DoubleSide,transparent:true,opacity:0.3,depthWrite:false});
+const scanMat=new THREE.MeshStandardMaterial({color:0xeeeeec,roughness:0.55,side:THREE.DoubleSide,transparent:false,opacity:1,depthWrite:true});
 const partMat=new THREE.MeshStandardMaterial({color:0x8d9097,roughness:0.45,metalness:0.05,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
 // мир = поворот скана на 180° вокруг Z: накладка рёбрами вверх, бампер назад к зрителю. Расстояния не меняются.
 const world=new THREE.Group();world.matrixAutoUpdate=false;
