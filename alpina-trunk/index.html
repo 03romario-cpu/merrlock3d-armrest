@@ -81,19 +81,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="spin" aria-label="Загрузка"></div>
 <div id="err">3D-модель не загрузилась. Обновите страницу.</div>
 <div id="labels"></div>
-<div class="card" aria-live="polite">
-  <div class="k">Габариты детали, длина × высота × глубина</div>
-  <b id="dims">—</b>
-  <div id="tip">Нажмите на две точки на детали или скане, и я покажу расстояние. Возле углов и рёбер детали точка прилипает к ним.</div>
-  <div id="last"></div>
-</div>
 <div class="bar">
-  <div class="grp">
-    <button class="tx" id="bRuler" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>Линейка</button>
-    <button class="tx" id="bDims" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="8" rx="1"/><path d="M4 4v2M20 4v2M4 5h16"/></svg>Габариты</button>
-    <button class="ic" id="bClear" aria-label="Стереть замеры" title="Стереть замеры"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
-  </div>
-  <span class="sep"></span>
   <div class="grp">
     <button class="ic" id="bScan" aria-pressed="true" aria-label="Скан" title="Скан"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></button>
     <button class="ic" id="bGhost" aria-pressed="true" aria-label="Прозрачный скан" title="Прозрачный скан"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2.5"/></svg></button>
@@ -126,7 +114,6 @@ const decodeBin=b=>{const dv=new DataView(b.buffer);const nv=dv.getUint32(0,true
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();g.computeBoundingSphere();return g;};
 if(!window.THREE){fail('libs');}
 else{
-document.getElementById('dims').textContent=FRAME.EXT.map(fmt).join(' × ')+' мм';
 const stage=document.getElementById('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.setClearColor(0x1b1c1f);
@@ -170,6 +157,7 @@ const dimsGroup=new THREE.Group();scene.add(dimsGroup);
  dimsGroup.userData.labels=[lab([0,b+9,c],'длина '+fmt(FRAME.EXT[0])+' мм'),lab([a+4,0,c],'высота '+fmt(FRAME.EXT[1])+' мм'),lab([a+4,-b,0],'глубина '+fmt(FRAME.EXT[2])+' мм')];
  for(const L of dimsGroup.userData.labels)L.el.style.transform='translate(-50%,-50%)';}
 const setDims=on=>{dimsGroup.visible=on;for(const L of dimsGroup.userData.labels)L.hidden=!on;dirty=true;};
+setDims(false); // размеры на этой странице не показываем
 // ---- линейка ----
 const lineMat=new THREE.LineBasicMaterial({color:0xe2382b,depthTest:false});
 const dotMat=new THREE.PointsMaterial({color:0xe2382b,size:9,sizeAttenuation:false,depthTest:false});
@@ -209,15 +197,10 @@ Promise.all([
   getBytes('part.bin',v=>{pr.p=v;showP();}).then(b=>{partMesh=new THREE.Mesh(decodeBin(b),partMat);world.add(partMesh);fit();resetView();})
 ]).then(()=>{world.updateMatrixWorld(true);prog.style.width='100%';setTimeout(()=>prog.remove(),400);spin.remove();}).catch(fail);
 // ---- кнопки ----
-const bRuler=document.getElementById('bRuler'),bDims=document.getElementById('bDims');
-bRuler.addEventListener('click',()=>{measuring=!measuring;bRuler.setAttribute('aria-pressed',String(measuring));stage.classList.toggle('measure',measuring);tipEl.style.display=measuring?'block':'none';if(!measuring&&pending){meas.remove(pending.dot);pending=null;dirty=true;}});
-bDims.addEventListener('click',()=>{const on=bDims.getAttribute('aria-pressed')!=='true';bDims.setAttribute('aria-pressed',String(on));setDims(on);});
-document.getElementById('bClear').addEventListener('click',clearAll);
 const bScan=document.getElementById('bScan'),bGhost=document.getElementById('bGhost');
 bScan.addEventListener('click',()=>{const on=bScan.getAttribute('aria-pressed')!=='true';bScan.setAttribute('aria-pressed',String(on));if(scanMesh)scanMesh.visible=on;dirty=true;});
 bGhost.addEventListener('click',()=>{const on=bGhost.getAttribute('aria-pressed')!=='true';bGhost.setAttribute('aria-pressed',String(on));scanMat.transparent=on;scanMat.opacity=on?0.3:1;scanMat.depthWrite=!on;scanMat.needsUpdate=true;dirty=true;});
 document.getElementById('bReset').addEventListener('click',()=>{fit();resetView();});
-setDims(true);
 // рисуем только когда что-то меняется — чтобы ноутбук не шумел
 ctr.addEventListener('change',()=>{dirty=true;});
 const loop=()=>{ctr.update();if(dirty){renderer.render(scene,cam);placeLabels();dirty=false;}requestAnimationFrame(loop);};
