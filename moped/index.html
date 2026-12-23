@@ -139,7 +139,7 @@ const decodeBin=b=>{const dv=new DataView(b.buffer);const nv=dv.getUint32(0,true
   for(let i=0;i<nv*3;i++){const a=i%3;pos[i]=mn[a]+q[i]/65535*(mx[a]-mn[a]);}
   let off=32+nv*6;off+=(4-off%4)%4;const idx=new Uint32Array(b.buffer,off,nt*3);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();return g;};
-const PARTS=[{f:'fairing.bin',mv:[0,220,90]}];
+const PARTS=[{f:'fairing2.bin',mv:[0,220,90]}]; // версия от 23.12.2026
 const stpGot=PARTS.map(()=>0),stpTot=PARTS.map(()=>1);
 const partP=Promise.all(PARTS.map((p,i)=>getBytes(p.f,(g,t)=>{stpGot[i]=g;stpTot[i]=t;pr.stp=stpGot.reduce((a,b)=>a+b,0)/stpTot.reduce((a,b)=>a+b,0);showP();}))).then(bufs=>{
   partGroup=new THREE.Group();
