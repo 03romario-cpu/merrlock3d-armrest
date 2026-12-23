@@ -115,7 +115,7 @@ const world=new THREE.Group();world.matrixAutoUpdate=false;world.matrix.set(0.94
 const HOME=new THREE.Vector3(0.22,0.28,1).normalize(); // сбоку справа, чуть спереди и сверху
 const fit=()=>{
   const box=new THREE.Box3().setFromObject(partGroup||scanMesh);const c=box.getCenter(new THREE.Vector3());const s=box.getSize(new THREE.Vector3()).length();
-  const k=Math.max(1,1.3/(innerWidth/innerHeight));const d=s*1.05*k;
+  const k=Math.max(1,1.3/(innerWidth/innerHeight));const d=s*1.2*k;
   home={pos:c.clone().addScaledVector(HOME,d),tgt:c};
   ctr.minDistance=s*0.04;ctr.maxDistance=s*5;
 };
