@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Обвес Zeekr Merrlock3D</title>
+<title>Спойлер Zeekr Merrlock3D</title>
 <style>
 /* VOICE: без слов, говорит сама машина
-   IDEA: примерочная: обвес на скане машины клиента, в её реальных цветах или как технический скан
-   PICTURE: Zeekr в матовой серой плёнке, красные суппорты, карбоновый обвес
+   IDEA: примерочная: два варианта спойлера на скане машины клиента, в её реальных цветах или как технический скан
+   PICTURE: Zeekr в матовой серой плёнке, красные суппорты, карбоновый спойлер на крыше
    COLOUR and TYPE: графитовый фон, плёнка, красный, карбон; режим скана — зелёный
    LAYOUT: вьюер на весь экран, внизу панель: режим, иконки */
 :root{color-scheme:dark;--stage:#1b1c1f;--bar:rgba(20,21,24,.82);--line:rgba(255,255,255,.14);--ink:#eceae6;--red:#e2382b}
@@ -92,7 +92,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
-const FILES=[['body','body.bin',0.5],['tire','wheels_tire.bin',0.08],['rim','wheels_rim.bin',0.15],['cal','wheels_cal.bin',0.02],['kit','kit.bin',0.07],['sp1','spoiler1.bin',0.04],['sp2','spoiler2.bin',0.03]];
+const FILES=[['body','body.bin',0.5],['tire','wheels_tire.bin',0.08],['rim','wheels_rim.bin',0.15],['cal','wheels_cal.bin',0.02],['sp1','spoiler1.bin',0.04],['sp2','spoiler2.bin',0.03]];
 const prog=document.getElementById('prog'),spin=document.getElementById('spin');
 const fail=e=>{console.error(e);spin.remove();document.getElementById('err').style.display='grid';};
 async function getBytes(url,onp){
@@ -175,7 +175,7 @@ const fit=()=>{
   const box=new THREE.Box3();(M.body?[M.body]:Object.values(M)).forEach(m=>box.expandByObject(m));
   const c=box.getCenter(new THREE.Vector3());const s=box.getSize(new THREE.Vector3()).length();
   const k=Math.max(1,1.4/(innerWidth/innerHeight));const d=s*1.2*k;
-  home={pos:new THREE.Vector3(c.x+d*0.72,c.y+d*0.3,c.z+d*0.62),tgt:c.clone().add(new THREE.Vector3(0,-s*0.03,0))};
+  home={pos:new THREE.Vector3(c.x-d*0.72,c.y+d*0.42,c.z+d*0.62),tgt:c.clone().add(new THREE.Vector3(-s*0.08,-s*0.05,0))}; // сзади-справа сверху: спойлер в кадре
   ctr.minDistance=s*0.08;ctr.maxDistance=s*5;cam.near=s*0.002;cam.far=s*20;cam.updateProjectionMatrix();
 };
 const resetView=()=>{if(!home)return;cam.position.copy(home.pos);ctr.target.copy(home.tgt);ctr.update();dirty=true;};
