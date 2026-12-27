@@ -76,6 +76,11 @@ document.addEventListener('DOMContentLoaded',function(){
     <button class="mode" id="mScan" data-m="scan" aria-pressed="false" aria-label="Без цвета">Без цвета</button>
   </div>
   <span class="sep"></span>
+  <div class="grp" id="sps" role="group" aria-label="Вариант спойлера">
+    <button class="mode" data-s="1" aria-pressed="true">Спойлер 1</button>
+    <button class="mode" data-s="2" aria-pressed="false">Спойлер 2</button>
+  </div>
+  <span class="sep"></span>
   <div class="grp">
     <button class="ic" id="bScan" aria-pressed="true" aria-label="Машина" title="Показать или скрыть машину"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15v-3l2-4h10l4 4h2v3"/><circle cx="7.5" cy="15.5" r="2"/><circle cx="16.5" cy="15.5" r="2"/></svg></button>
     <button class="ic" id="bGhost" aria-pressed="false" aria-label="Прозрачная машина" title="Прозрачная машина"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2.5"/></svg></button>
@@ -87,7 +92,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
-const FILES=[['body','body.bin',0.5],['tire','wheels_tire.bin',0.08],['rim','wheels_rim.bin',0.15],['cal','wheels_cal.bin',0.02],['kit','kit.bin',0.07]];
+const FILES=[['body','body.bin',0.5],['tire','wheels_tire.bin',0.08],['rim','wheels_rim.bin',0.15],['cal','wheels_cal.bin',0.02],['kit','kit.bin',0.07],['sp1','spoiler1.bin',0.04],['sp2','spoiler2.bin',0.03]];
 const prog=document.getElementById('prog'),spin=document.getElementById('spin');
 const fail=e=>{console.error(e);spin.remove();document.getElementById('err').style.display='grid';};
 async function getBytes(url,onp){
@@ -156,15 +161,15 @@ const calM=new THREE.MeshPhysicalMaterial({color:0xc4160f,roughness:0.35,metalne
 const carbon=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:0.5,metalness:0,clearcoat:0.85,clearcoatRoughness:0.08,envMapIntensity:0.4,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
 [scanMat,greyMat,film,tireM,rimM,calM].forEach(m=>m.color.convertSRGBToLinear());
 const ctex=carbonTexture();triplanar(carbon,ctex,1/40);
-const COLOR={body:film,tire:tireM,rim:rimM,cal:calM,kit:carbon};
-const SCAN={body:scanMat,tire:scanMat,rim:scanMat,cal:scanMat,kit:greyMat};
+const COLOR={body:film,tire:tireM,rim:rimM,cal:calM,kit:carbon,sp1:carbon,sp2:carbon};
+const SCAN={body:scanMat,tire:scanMat,rim:scanMat,cal:scanMat,kit:greyMat,sp1:greyMat,sp2:greyMat};
 const CAR=['body','tire','rim','cal'];
 const world=new THREE.Group();world.rotation.x=-Math.PI/2;scene.add(world);   // скан: Z вверх → Y вверх
-const M={};let mode='color',ghost=false,showCar=true,home=null,dirty=true;
+const M={};let mode='color',ghost=false,showCar=true,home=null,dirty=true,spv=1; // spv — какой спойлер показан
 const apply=()=>{
-  for(const k in M){M[k].material=(mode==='color'?COLOR:SCAN)[k];M[k].visible=(k==='kit')||showCar;}
+  for(const k in M){M[k].material=(mode==='color'?COLOR:SCAN)[k];M[k].visible=k==='kit'?true:k.startsWith('sp')?k==='sp'+spv:showCar;}
   for(const m of [film,tireM,rimM,calM]){m.transparent=ghost;m.opacity=ghost?0.28:1;m.depthWrite=!ghost;m.needsUpdate=true;}
-  scanMat.opacity=ghost?0.18:0.3;M.kit&&(M.kit.renderOrder=ghost?2:0);dirty=true;
+  scanMat.opacity=ghost?0.18:0.3;for(const k of ['kit','sp1','sp2'])M[k]&&(M[k].renderOrder=ghost?2:0);dirty=true;
 };
 const fit=()=>{
   const box=new THREE.Box3();(M.body?[M.body]:Object.values(M)).forEach(m=>box.expandByObject(m));
@@ -184,6 +189,10 @@ Promise.all(FILES.map(([k,f])=>getBytes(f,v=>{pr[k]=v;showP();}).then(b=>{
 const modes=document.getElementById('modes');
 [...modes.querySelectorAll('.mode')].forEach(b=>b.addEventListener('click',()=>{
   mode=b.dataset.m;modes.querySelectorAll('.mode').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));apply();
+}));
+const sps=document.getElementById('sps');
+[...sps.querySelectorAll('.mode')].forEach(b=>b.addEventListener('click',()=>{
+  spv=+b.dataset.s;sps.querySelectorAll('.mode').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));apply();
 }));
 const bScan=document.getElementById('bScan'),bGhost=document.getElementById('bGhost');
 bScan.addEventListener('click',()=>{showCar=!showCar;bScan.setAttribute('aria-pressed',String(showCar));apply();});
